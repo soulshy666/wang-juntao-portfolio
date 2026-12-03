@@ -1,35 +1,19 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef } from "react";
+import { SakugaButton } from "../SakugaUI/SakugaUI";
 import "./FavoriteTimeline.css";
 
-export default function FavoriteTimeline({
-  items,
-  activeIndex,
-  onSelect,
-  onOpenDetails,
-  sectionRef,
-}) {
+export function FavoriteVideoBackground({ items, activeIndex, isVisible }) {
   const videoRefs = useRef([]);
-  const sectionElementRef = useRef(null);
   const previousIndexRef = useRef(activeIndex);
   const previousVisibilityRef = useRef(false);
-  const [isSectionVisible, setIsSectionVisible] = useState(false);
-
-  const setSectionNode = useCallback((node) => {
-    sectionElementRef.current = node;
-    if (typeof sectionRef === "function") sectionRef(node);
-    else if (sectionRef) sectionRef.current = node;
-  }, [sectionRef]);
 
   const syncPlayback = useCallback(() => {
-    const canPlay =
-      isSectionVisible &&
-      document.visibilityState !== "hidden" &&
-      !window.__portfolioPageScrolling;
-    const enteredSection = isSectionVisible && !previousVisibilityRef.current;
+    const canPlay = isVisible && !document.hidden;
+    const enteredSection = isVisible && !previousVisibilityRef.current;
 
     if (!canPlay) {
       videoRefs.current.forEach((video) => video?.pause());
-      previousVisibilityRef.current = isSectionVisible;
+      previousVisibilityRef.current = isVisible;
       return;
     }
 
@@ -48,72 +32,48 @@ export default function FavoriteTimeline({
     });
 
     previousIndexRef.current = activeIndex;
-    previousVisibilityRef.current = isSectionVisible;
-  }, [activeIndex, isSectionVisible]);
-
-  useEffect(() => {
-    const section = sectionElementRef.current;
-    if (!section) return undefined;
-
-    const observer = new IntersectionObserver(
-      ([entry]) => setIsSectionVisible(entry.isIntersecting),
-      { rootMargin: "120px 0px", threshold: 0.01 },
-    );
-
-    observer.observe(section);
-    return () => observer.disconnect();
-  }, []);
+    previousVisibilityRef.current = isVisible;
+  }, [activeIndex, isVisible]);
 
   useEffect(() => {
     syncPlayback();
-  }, [syncPlayback]);
-
-  useEffect(() => {
-    const pauseAll = () => videoRefs.current.forEach((video) => video?.pause());
-    const handleVisibility = () => syncPlayback();
-
-    window.addEventListener("portfolio-page-scroll-start", pauseAll);
-    window.addEventListener("portfolio-page-scroll-end", syncPlayback);
-    document.addEventListener("visibilitychange", handleVisibility);
-
+    document.addEventListener("visibilitychange", syncPlayback);
     return () => {
-      window.removeEventListener("portfolio-page-scroll-start", pauseAll);
-      window.removeEventListener("portfolio-page-scroll-end", syncPlayback);
-      document.removeEventListener("visibilitychange", handleVisibility);
-      pauseAll();
+      document.removeEventListener("visibilitychange", syncPlayback);
+      videoRefs.current.forEach((video) => video?.pause());
     };
   }, [syncPlayback]);
 
-  const progress = items.length > 1 ? activeIndex / (items.length - 1) : 0;
+  return (
+    <div className="favoriteVideoStage">
+      {items.map((item, index) => item.video ? (
+        <video
+          key={item.video}
+          ref={(element) => { videoRefs.current[index] = element; }}
+          className={`favoriteVideo${index === activeIndex ? " isActive" : ""}`}
+          muted
+          loop
+          playsInline
+          preload={isVisible && index === activeIndex ? "auto" : "none"}
+          poster={item.poster || undefined}
+        >
+          <source src={item.video} type="video/mp4" />
+        </video>
+      ) : null)}
+    </div>
+  );
+}
 
+export default function FavoriteTimeline({ items, activeIndex, isVisible, onSelect, onOpenDetails, sectionRef }) {
+  const progress = items.length > 1 ? activeIndex / (items.length - 1) : 0;
   return (
     <section
-      ref={setSectionNode}
-      className="favoriteTimelineSection pageSection"
+      ref={sectionRef}
+      className={`favoriteTimelineSection pageSection${isVisible ? " isVisible" : ""}`}
       id="strengths"
       style={{ "--favorite-count": items.length, "--favorite-progress": progress }}
     >
       <div className="favoriteTimelineSticky">
-        <div className="favoriteVideoStage" aria-hidden="true">
-          {items.map((item, index) => item.video ? (
-            <video
-              key={item.video}
-              ref={(element) => {
-                videoRefs.current[index] = element;
-              }}
-              className={`favoriteVideo${index === activeIndex ? " isActive" : ""}`}
-              muted
-              loop
-              playsInline
-              preload={index === activeIndex ? "auto" : "none"}
-              poster={item.poster || undefined}
-            >
-              <source src={item.video} type="video/mp4" />
-            </video>
-          ) : null)}
-          <div className="favoriteVideoScrim" />
-        </div>
-
         <header className="projectFanHeading favoriteTimelineHeading">
           <div>
             <p>Favorite Games</p>
@@ -169,13 +129,14 @@ export default function FavoriteTimeline({
                     <b key={game}>{game}</b>
                   ))}
                 </div>
-                <button
-                  type="button"
-                  className="favoriteDetailButton"
-                  onClick={() => onOpenDetails?.(item)}
-                >
-                  查看详情
-                </button>
+                <div className="favoriteDetailButtonWrap">
+                  <SakugaButton
+                    size="sm"
+                    onClick={() => onOpenDetails?.(item)}
+                  >
+                    查看详情
+                  </SakugaButton>
+                </div>
               </div>
             </article>
           </div>

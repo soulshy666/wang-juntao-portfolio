@@ -122,9 +122,11 @@ export default function Balatro({
 }) {
   const containerRef = useRef(null);
   const activeRef = useRef(active);
+  const syncFrameRef = useRef(null);
 
   useEffect(() => {
     activeRef.current = active;
+    syncFrameRef.current?.();
   }, [active]);
 
   const offsetX = offset[0];
@@ -174,33 +176,42 @@ export default function Balatro({
     });
 
     const mesh = new Mesh(gl, { geometry, program });
-    let animationFrameId;
-    let isVisible = true;
-    let isDocumentVisible = document.visibilityState !== 'hidden';
+    let animationFrameId = null;
+    let isVisible = false;
     let lastRenderTime = 0;
 
     const visibilityObserver = new IntersectionObserver(
       ([entry]) => {
         isVisible = entry.isIntersecting;
+        syncFrame();
       },
       { rootMargin: '220px 0px', threshold: 0.01 }
     );
     visibilityObserver.observe(container);
 
-    const handleVisibilityChange = () => {
-      isDocumentVisible = document.visibilityState !== 'hidden';
-    };
-    document.addEventListener('visibilitychange', handleVisibilityChange);
+    function canRender() {
+      return activeRef.current && isVisible && !document.hidden;
+    }
+    function syncFrame() {
+      if (canRender()) {
+        if (animationFrameId === null) animationFrameId = requestAnimationFrame(update);
+      } else if (animationFrameId !== null) {
+        cancelAnimationFrame(animationFrameId);
+        animationFrameId = null;
+      }
+    }
+    syncFrameRef.current = syncFrame;
+    document.addEventListener('visibilitychange', syncFrame);
 
     function update(time) {
+      animationFrameId = null;
+      if (!canRender()) return;
       animationFrameId = requestAnimationFrame(update);
-      if (!activeRef.current || !isVisible || !isDocumentVisible || window.__portfolioPageScrolling) return;
       if (time - lastRenderTime < 1000 / 45) return;
       lastRenderTime = time;
       program.uniforms.iTime.value = time * 0.001;
       renderer.render({ scene: mesh });
     }
-    animationFrameId = requestAnimationFrame(update);
     container.appendChild(gl.canvas);
 
     function handleMouseMove(e) {
@@ -214,8 +225,9 @@ export default function Balatro({
 
     return () => {
       cancelAnimationFrame(animationFrameId);
+      syncFrameRef.current = null;
       visibilityObserver.disconnect();
-      document.removeEventListener('visibilitychange', handleVisibilityChange);
+      document.removeEventListener('visibilitychange', syncFrame);
       window.removeEventListener('resize', resize);
       if (mouseInteraction) container.removeEventListener('pointermove', handleMouseMove);
       if (gl.canvas.parentElement === container) container.removeChild(gl.canvas);

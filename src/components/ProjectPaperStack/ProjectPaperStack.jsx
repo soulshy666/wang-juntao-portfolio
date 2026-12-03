@@ -1,7 +1,8 @@
-import { Award, Maximize2, MessageSquareText, Play, ScrollText, X } from "lucide-react";
+import { ArrowUpRight, Award, Maximize2, MessageSquareText, Play, ScrollText, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import UnityGameEmbed from "../UnityGameEmbed/UnityGameEmbed";
+import { SakugaButton, SakugaTabs } from "../SakugaUI/SakugaUI";
 import "./ProjectPaperStack.css";
 
 function getProjectPapers(project) {
@@ -117,14 +118,16 @@ export default function ProjectPaperStack({ project }) {
   const papers = getProjectPapers(project);
 
   const [activeId, setActiveId] = useState(papers[0].id);
-  const [loadedVideos, setLoadedVideos] = useState({});
+  const [loadedDemo, setLoadedDemo] = useState(null);
   const [expandedImage, setExpandedImage] = useState(null);
-  const videoRefs = useRef(new Map());
+  const videoRef = useRef(null);
+  const lightboxRef = useRef(null);
+  const imageTriggerRef = useRef(null);
   const activeIndex = Math.max(0, papers.findIndex((paper) => paper.id === activeId));
 
   useEffect(() => {
     setActiveId(papers[0].id);
-    setLoadedVideos({});
+    setLoadedDemo(null);
     setExpandedImage(null);
   }, [project.slug]);
 
@@ -133,246 +136,221 @@ export default function ProjectPaperStack({ project }) {
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
 
-    const handleKeyDown = (event) => {
-      if (event.key === "Escape") {
-        setExpandedImage(null);
-      }
-    };
-
-    window.addEventListener("keydown", handleKeyDown);
+    const dialog = lightboxRef.current;
+    dialog.showModal();
     return () => {
+      dialog.close();
       document.body.style.overflow = previousOverflow;
-      window.removeEventListener("keydown", handleKeyDown);
+      imageTriggerRef.current?.focus({ preventScroll: true });
     };
   }, [expandedImage]);
+
+  function previewImage(trigger, src, title) {
+    imageTriggerRef.current = trigger;
+    setExpandedImage({ src, title });
+  }
+
+  function playDemo() {
+    setLoadedDemo(project.slug);
+    const player = videoRef.current;
+    if (player) player.play().catch(() => {});
+  }
+
+  function selectPaper(paper) {
+    setActiveId(paper.id);
+    if (paper.id === "demo" && project.demoVideo) playDemo();
+  }
 
   return (
     <aside className={`projectPaperArchive${project.slug === "balatro-shader" ? " isBalatroArchive" : ""}`} aria-label="项目资料档案">
       <div className="projectPaperHeading">
-        <span>PROJECT FILES</span>
+        {papers.length > 1 ? (
+          <SakugaTabs
+            key={project.slug}
+            label="项目档案切换"
+            selectedIndex={activeIndex}
+            options={papers.map((paper) => ({ value: paper.id, label: paper.label }))}
+            onChange={({ index }) => {
+              const target = papers[index];
+              if (target) selectPaper(target);
+            }}
+          />
+        ) : (
+          <span>PROJECT FILES</span>
+        )}
         <strong>{String(activeIndex + 1).padStart(2, "0")} / {String(papers.length).padStart(2, "0")}</strong>
       </div>
       <div className="projectPaperStack">
         {papers.map((paper, index) => {
           const Icon = paper.icon;
-          const isActive = paper.id === activeId;
+          const isActive = index === activeIndex;
           const isDemoPaper = paper.id === "demo";
           const isPlayablePaper = paper.id === "playable";
           const feedbackGallery = Array.isArray(project.feedbackGallery) ? project.feedbackGallery : [];
           const isFeedbackImagePaper = paper.id === "feedback" && Boolean(project.feedbackImage || feedbackGallery.length);
           const paperExternalLink = paper.id === "notes" ? project.breakdownLink : null;
           const demoVideo = isDemoPaper ? project.demoVideo : null;
-          const demoVideoKey = `${project.slug}:${paper.id}`;
-          const isVideoLoaded = Boolean(demoVideo && loadedVideos[demoVideoKey]);
+          const isVideoLoaded = Boolean(demoVideo && loadedDemo === project.slug);
           const offset = (index - activeIndex + papers.length) % papers.length;
-
-          const loadDemoVideo = () => {
-            if (!demoVideo) return;
-            setLoadedVideos((current) => ({ ...current, [demoVideoKey]: true }));
-
-            const player = videoRefs.current.get(demoVideoKey);
-            if (player) {
-              player.muted = false;
-              player.volume = 1;
-              player.controls = true;
-              player.load();
-              player.play().catch(() => {});
-            }
-          };
-
-          const selectPaper = () => {
-            setActiveId(paper.id);
-            if (demoVideo) loadDemoVideo();
-          };
 
           return (
             <article
-              role="button"
-              tabIndex={0}
               className={`projectPaper${isActive ? " isActive" : ""}${isDemoPaper ? " projectPaper--media" : ""}${isPlayablePaper ? " projectPaper--playable" : ""}${isFeedbackImagePaper ? " projectPaper--feedbackImage" : ""}${paper.id === "awards" ? " projectPaper--awards" : ""}${feedbackGallery.length ? " projectPaper--feedbackGallery" : ""}`}
-              style={{ "--paper-offset": offset, "--paper-index": index }}
+              style={{ "--paper-offset": offset }}
               key={`${project.slug}:${paper.id}`}
-              onClick={selectPaper}
-              onKeyDown={(event) => {
-                if (event.key === "Enter" || event.key === " ") {
-                  event.preventDefault();
-                  selectPaper();
-                }
-              }}
-              aria-pressed={isActive}
+              aria-label={paper.label}
             >
-              <div className="projectPaperTop">
-                <span>{paper.kicker}</span>
-                <b>{String(index + 1).padStart(2, "0")}</b>
-              </div>
-              {paper.id === "editors" ? (
-                <div className="projectEditorShowcase">
-                  <h3>游戏内编辑器与调试工具</h3>
-                  <p>围绕高频迭代需求设计，借助 AI 实现。点击截图查看大图。</p>
-                  <div className="projectEditorGrid">
-                    {project.editorGallery.map((editor) => (
-                      <button type="button" key={editor.key} onClick={(event) => {
-                        event.stopPropagation();
-                        setExpandedImage({ src: editor.image, title: editor.title });
-                      }} onKeyDown={(event) => event.stopPropagation()}>
-                        <img src={editor.image} alt={editor.title} loading="lazy" />
-                        <strong><kbd>小键盘 {editor.key}</kbd> {editor.title}</strong>
-                        <span>{editor.text}</span>
-                      </button>
-                    ))}
-                  </div>
+              {!isActive ? (
+                <button className="projectPaperPull" type="button" tabIndex={-1}
+                  aria-label={`切换到${paper.label}`} onClick={() => selectPaper(paper)} />
+              ) : <>
+                <div className="projectPaperTop">
+                  <span>{paper.kicker}</span>
+                  <b>{String(index + 1).padStart(2, "0")}</b>
                 </div>
-              ) : isPlayablePaper && isActive ? (
-                <div className="projectPaperPlayable">
-                  <UnityGameEmbed autoStart active compact />
-                </div>
-              ) : isFeedbackImagePaper && isActive ? (
-                <>
-                  <div className="projectPaperMediaTitle">
-                    <Icon size={24} strokeWidth={1.8} aria-hidden="true" />
-                    <h3>{project.feedbackMetric || paper.label}</h3>
-                  </div>
-                  <p className="projectPaperFeedbackText">{project.feedbackText || paper.text}</p>
-                  {feedbackGallery.length ? (
-                    <div className={`projectPaperFeedbackGallery projectPaperFeedbackGallery--count${feedbackGallery.length}`}>
-                      {feedbackGallery.map((image, galleryIndex) => (
-                        <figure className={galleryIndex === 0 ? "isLarge" : ""} key={image}>
-                          <button
-                            type="button"
-                            className="projectPaperGalleryButton"
-                            onClick={(event) => {
-                              event.stopPropagation();
-                              setExpandedImage({
-                                src: image,
-                                title: `${project.title} 现场反馈 ${galleryIndex + 1}`,
-                              });
-                            }}
-                          >
-                            <img src={image} alt={`${project.title} 现场反馈 ${galleryIndex + 1}`} loading="lazy" />
-                            <span>
-                              <Maximize2 size={14} aria-hidden="true" />
-                              查看大图
-                            </span>
-                          </button>
-                        </figure>
+                {paper.id === "editors" ? (
+                  <div className="projectEditorShowcase">
+                    <h3>游戏内编辑器与调试工具</h3>
+                    <p>围绕高频迭代需求设计，借助 AI 实现。点击截图查看大图。</p>
+                    <div className="projectEditorGrid">
+                      {project.editorGallery.map((editor) => (
+                        <SakugaButton variant="secondary" className="projectEditorCard" key={editor.key}
+                          ariaLabel={`查看${editor.title}大图`}
+                          onClick={(event) => previewImage(event.currentTarget, editor.image, editor.title)}>
+                          <img src={editor.image} alt={editor.title} loading="lazy" />
+                          <strong><kbd>小键盘 {editor.key}</kbd> {editor.title}</strong>
+                          <span>{editor.text}</span>
+                        </SakugaButton>
                       ))}
                     </div>
-                  ) : (
-                    <div className="projectPaperFeedbackFrame">
-                      <img src={project.feedbackImage} alt={`${project.title} 玩家反馈截图`} loading="lazy" />
-                    </div>
-                  )}
-                </>
-              ) : demoVideo && isActive ? (
-                <>
-                  <div className="projectPaperMediaTitle">
-                    <Icon size={24} strokeWidth={1.8} aria-hidden="true" />
-                    <h3>{paper.label}</h3>
                   </div>
-                  <div className="projectPaperVideoFrame">
-                    <video
-                      ref={(node) => {
-                        if (node) videoRefs.current.set(demoVideoKey, node);
-                        else videoRefs.current.delete(demoVideoKey);
-                      }}
-                      className="projectPaperVideo"
-                      controls
-                      loop
-                      playsInline
-                      autoPlay={isVideoLoaded}
-                      preload="none"
-                      poster={project.image}
-                      onLoadedMetadata={(event) => {
-                        event.currentTarget.muted = false;
-                        event.currentTarget.volume = 1;
-                      }}
-                    >
-                      <source src={demoVideo} type="video/mp4" />
-                    </video>
-                    {!isVideoLoaded && (
-                      <button
-                        type="button"
-                        className="projectPaperPlayPrompt"
-                        onClick={(event) => {
-                          event.stopPropagation();
-                          loadDemoVideo();
+                ) : isPlayablePaper ? (
+                  <div className="projectPaperPlayable">
+                    <UnityGameEmbed autoStart active compact />
+                  </div>
+                ) : isFeedbackImagePaper ? (
+                  <>
+                    <div className="projectPaperMediaTitle">
+                      <Icon size={24} strokeWidth={1.8} aria-hidden="true" />
+                      <h3>{project.feedbackMetric || paper.label}</h3>
+                    </div>
+                    <p className="projectPaperFeedbackText">{project.feedbackText || paper.text}</p>
+                    {feedbackGallery.length ? (
+                      <div className={`projectPaperFeedbackGallery projectPaperFeedbackGallery--count${feedbackGallery.length}`}>
+                        {feedbackGallery.map((image, galleryIndex) => (
+                          <figure className={galleryIndex === 0 ? "isLarge" : ""} key={image}>
+                            <SakugaButton
+                              variant="secondary"
+                              className="projectPaperGalleryButton"
+                              ariaLabel={`查看${project.title}现场反馈 ${galleryIndex + 1} 大图`}
+                              onClick={(event) => previewImage(event.currentTarget, image, `${project.title} 现场反馈 ${galleryIndex + 1}`)}
+                            >
+                              <img src={image} alt={`${project.title} 现场反馈 ${galleryIndex + 1}`} loading="lazy" />
+                              <span>
+                                <Maximize2 size={14} aria-hidden="true" />
+                                查看大图
+                              </span>
+                            </SakugaButton>
+                          </figure>
+                        ))}
+                      </div>
+                    ) : (
+                      <div className="projectPaperFeedbackFrame">
+                        <img src={project.feedbackImage} alt={`${project.title} 玩家反馈截图`} loading="lazy" />
+                      </div>
+                    )}
+                  </>
+                ) : demoVideo ? (
+                  <>
+                    <div className="projectPaperMediaTitle">
+                      <Icon size={24} strokeWidth={1.8} aria-hidden="true" />
+                      <h3>{paper.label}</h3>
+                    </div>
+                    <div className="projectPaperVideoFrame">
+                      <video
+                        ref={videoRef}
+                        className="projectPaperVideo"
+                        controls
+                        loop
+                        playsInline
+                        autoPlay={isVideoLoaded}
+                        preload="none"
+                        poster={project.image}
+                        onPlay={() => setLoadedDemo(project.slug)}
+                        onLoadedMetadata={(event) => {
+                          event.currentTarget.muted = false;
+                          event.currentTarget.volume = 1;
                         }}
                       >
-                        <Play size={18} fill="currentColor" aria-hidden="true" />
-                        点击播放
-                      </button>
-                    )}
-                  </div>
-                </>
-              ) : (
-                <>
-                  <Icon size={30} strokeWidth={1.8} aria-hidden="true" />
-                  <h3>{paper.label}</h3>
-                  {paper.id === "awards" && paper.awards?.length ? (
-                    <div className="projectPaperAwardList">
-                      {paper.awards.map((award, awardIndex) => (
-                        <div className="projectPaperAwardItem" key={award}>
-                          <span>{String(awardIndex + 1).padStart(2, "0")}</span>
-                          <strong>{award}</strong>
-                        </div>
-                      ))}
+                        <source src={demoVideo} type="video/mp4" />
+                      </video>
+                      {!isVideoLoaded && (
+                        <SakugaButton className="projectPaperPlayPrompt" size="sm" onClick={playDemo}>
+                          <Play size={18} fill="currentColor" aria-hidden="true" />
+                          点击播放
+                        </SakugaButton>
+                      )}
                     </div>
-                  ) : (
-                    <p>{paper.text}</p>
-                  )}
-                  {paper.id === "awards" && project.awardImage && (
-                    <a className="projectAwardCertificate" href={project.awardImage} target="_blank" rel="noreferrer" onClick={event => event.stopPropagation()}>
-                      <img src={project.awardImage} alt={`${project.title}获奖证书`} loading="lazy" />
-                      <span>查看完整获奖证书 ↗</span>
-                    </a>
-                  )}
-                  {paperExternalLink && (
-                    <a
-                      className="projectPaperExternalLink"
-                      href={paperExternalLink}
-                      target="_blank"
-                      rel="noreferrer"
-                      onClick={(event) => event.stopPropagation()}
-                    >
-                      打开飞书拆解文档
-                    </a>
-                  )}
-                </>
-              )}
-              <small>{demoVideo && isActive && !isVideoLoaded ? "点击播放后才会加载视频" : isDemoPaper && !demoVideo ? "视频素材待补充" : isPlayablePaper ? "WebGL 会在进入后自动加载" : "点击抽取这份档案"}</small>
+                  </>
+                ) : (
+                  <>
+                    <Icon size={30} strokeWidth={1.8} aria-hidden="true" />
+                    <h3>{paper.label}</h3>
+                    {paper.id === "awards" && paper.awards?.length ? (
+                      <ol className="projectPaperAwardList">
+                        {paper.awards.map((award, awardIndex) => (
+                          <li className="projectPaperAwardItem" key={award}>
+                            <span aria-hidden="true">{String(awardIndex + 1).padStart(2, "0")}</span>
+                            <strong>{award}</strong>
+                          </li>
+                        ))}
+                      </ol>
+                    ) : (
+                      <p>{paper.text}</p>
+                    )}
+                    {paper.id === "awards" && project.awardImage && (
+                      <div className="projectAwardCertificate">
+                        <a href={project.awardImage} target="_blank" rel="noreferrer">
+                          <img src={project.awardImage} alt={`${project.title}获奖证书`} loading="lazy" />
+                        </a>
+                        <SakugaButton size="sm" variant="secondary" href={project.awardImage} target="_blank" rel="noreferrer">
+                          查看完整获奖证书 <ArrowUpRight size={15} aria-hidden="true" />
+                        </SakugaButton>
+                      </div>
+                    )}
+                    {paperExternalLink && (
+                      <SakugaButton size="sm" variant="secondary"
+                        className="projectPaperExternalLink"
+                        href={paperExternalLink}
+                        target="_blank"
+                        rel="noreferrer"
+                      >
+                        打开飞书拆解文档 <ArrowUpRight size={15} aria-hidden="true" />
+                      </SakugaButton>
+                    )}
+                  </>
+                )}
+                {demoVideo && !isVideoLoaded && <small>点击播放后才会加载视频</small>}
+                {isPlayablePaper && <small>WebGL 会在进入后自动加载</small>}
+              </>}
             </article>
           );
         })}
       </div>
-      <div className="projectPaperTabs" aria-label="选择项目档案">
-        {papers.map((paper) => (
-          <button
-            type="button"
-            className={paper.id === activeId ? "isActive" : ""}
-            key={paper.id}
-            onClick={() => {
-              setActiveId(paper.id);
-              if (paper.id === "demo" && project.demoVideo) {
-                setLoadedVideos((current) => ({ ...current, [`${project.slug}:demo`]: true }));
-              }
-            }}
-          >
-            {paper.label}
-          </button>
-        ))}
-      </div>
       {expandedImage && createPortal((
-        <div className="projectImageLightbox" role="dialog" aria-modal="true" aria-label={expandedImage.title} onClick={() => setExpandedImage(null)}>
+        <dialog ref={lightboxRef} className="projectImageLightbox" aria-label={expandedImage.title}
+          onCancel={(event) => { event.preventDefault(); setExpandedImage(null); }}
+          onClick={() => setExpandedImage(null)}>
           <div className="projectImageLightboxPanel" onClick={(event) => event.stopPropagation()}>
             <div className="projectVideoLightboxTop">
               <span>{expandedImage.title}</span>
-              <button type="button" onClick={() => setExpandedImage(null)} aria-label="关闭图片预览">
-                <X size={20} aria-hidden="true" />
-              </button>
+              <SakugaButton size="sm" variant="secondary" onClick={() => setExpandedImage(null)}>
+                <X size={16} aria-hidden="true" />关闭
+              </SakugaButton>
             </div>
             <img className="projectImageLightboxPicture" src={expandedImage.src} alt={expandedImage.title} />
           </div>
-        </div>
+        </dialog>
       ), document.body)}
     </aside>
   );

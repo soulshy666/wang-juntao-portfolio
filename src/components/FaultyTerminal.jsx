@@ -1,5 +1,6 @@
-import { Renderer, Program, Mesh, Color, Triangle } from "ogl";
+import { Renderer, Program, Mesh, Color, Triangle, RenderTarget } from "ogl";
 import { useCallback, useEffect, useMemo, useRef } from "react";
+import { observeRenderVisibility } from "./observeRenderVisibility";
 import "./FaultyTerminal.css";
 
 const vertexShader = `
@@ -12,7 +13,7 @@ void main() {
 }
 `;
 
-const fragmentShader = `
+const shaderUniforms = `
 precision mediump float;
 
 varying vec2 vUv;
@@ -37,14 +38,14 @@ uniform float uUseMouse;
 uniform float uPageLoadProgress;
 uniform float uUsePageLoadAnimation;
 uniform float uBrightness;
+uniform vec2 uFirstCell;
 
 float time;
+`;
 
-float hash21(vec2 p){
-  p = fract(p * 234.56);
-  p += dot(p, p + 34.56);
-  return fract(p.x * p.y);
-}
+// One texel per CRT character cell. Its noise, mouse and boot response are
+// identical for every subpixel of a glyph and for all of its glow samples.
+const cellFieldShader = `${shaderUniforms}
 
 float noise(vec2 p)
 {
@@ -91,10 +92,10 @@ float pattern(vec2 p, out vec2 q, out vec2 r) {
   return fbm(p + r);
 }
 
-float digit(vec2 p){
+void main(){
+    time = iTime * 0.333333;
     vec2 grid = uGridMul * 15.0;
-    vec2 s = floor(p * grid) / grid;
-    p = p * grid;
+    vec2 s = (floor(gl_FragCoord.xy) + uFirstCell) / grid;
     vec2 q, r;
     float intensity = pattern(s * 0.1, q, r) * 1.3 - 0.03;
 
@@ -117,6 +118,27 @@ float digit(vec2 p){
         intensity *= fadeAlpha;
     }
 
+    // The downstream mask compares integer squared radii with this cutoff.
+    // Bias by one so a completely dark cell fits into an unsigned-byte texture.
+    float radius = clamp(floor((intensity - 0.1) * 16.0) + 1.0, 0.0, 255.0);
+    gl_FragColor = vec4(radius / 255.0, 0.0, 0.0, 1.0);
+}
+`;
+
+const fragmentShader = `${shaderUniforms}
+uniform sampler2D uCellField;
+uniform vec2 uFieldSize;
+
+float hash21(vec2 p){
+  p = fract(p * 234.56);
+  p += dot(p, p + 34.56);
+  return fract(p.x * p.y);
+}
+
+float digit(vec2 p){
+    p *= uGridMul * 15.0;
+    vec2 cellUv = (floor(p) - uFirstCell + 0.5) / uFieldSize;
+    float radius = texture2D(uCellField, cellUv).r * 255.0;
     p = fract(p);
     p *= uDigitSize;
 
@@ -128,9 +150,7 @@ float digit(vec2 p){
     float i = floor(py5) - 2.0;
     float j = floor(px5) - 2.0;
     float n = i * i + j * j;
-    float f = n * 0.0625;
-
-    float isOn = step(0.1, intensity - f);
+    float isOn = step(n + 0.5, radius);
     float brightness = isOn * (0.2 + y * 0.8) * (0.75 + x * 0.25);
 
     return step(0.0, p.x) * step(p.x, 1.0) * step(0.0, p.y) * step(p.y, 1.0) * brightness;
@@ -164,7 +184,7 @@ vec3 getColor(vec2 p){
 
     const float off = 0.002;
     float sum = digit(p + vec2(-off, -off)) + digit(p + vec2(0.0, -off)) + digit(p + vec2(off, -off)) +
-                digit(p + vec2(-off, 0.0)) + digit(p + vec2(0.0, 0.0)) + digit(p + vec2(off, 0.0)) +
+                digit(p + vec2(-off, 0.0)) + middle + digit(p + vec2(off, 0.0)) +
                 digit(p + vec2(-off, off)) + digit(p + vec2(0.0, off)) + digit(p + vec2(off, off));
 
     vec3 baseColor = vec3(0.9) * middle + sum * 0.1 * vec3(1.0) * bar;
@@ -249,8 +269,6 @@ export default function FaultyTerminal({
   const rafRef = useRef(0);
   const loadAnimationStartRef = useRef(0);
   const timeOffsetRef = useRef(Math.random() * 100);
-  const isVisibleRef = useRef(true);
-  const isDocumentVisibleRef = useRef(typeof document === "undefined" || document.visibilityState !== "hidden");
   const lastRenderTimeRef = useRef(0);
 
   const tintVec = useMemo(() => hexToRgb(tint), [tint]);
@@ -279,36 +297,52 @@ export default function FaultyTerminal({
     gl.clearColor(0, 0, 0, 1);
 
     const geometry = new Triangle(gl);
-    const program = new Program(gl, {
-      vertex: vertexShader,
-      fragment: fragmentShader,
-      uniforms: {
-        iTime: { value: 0 },
-        iResolution: { value: new Color(gl.canvas.width, gl.canvas.height, gl.canvas.width / gl.canvas.height) },
-        uScale: { value: scale },
-        uGridMul: { value: new Float32Array(gridMul) },
-        uDigitSize: { value: digitSize },
-        uScanlineIntensity: { value: scanlineIntensity },
-        uGlitchAmount: { value: glitchAmount },
-        uFlickerAmount: { value: flickerAmount },
-        uNoiseAmp: { value: noiseAmp },
-        uChromaticAberration: { value: chromaticAberration },
-        uDither: { value: ditherValue },
-        uCurvature: { value: curvature },
-        uTint: { value: new Color(tintVec[0], tintVec[1], tintVec[2]) },
-        uMouse: { value: new Float32Array([smoothMouseRef.current.x, smoothMouseRef.current.y]) },
-        uMouseStrength: { value: mouseStrength },
-        uUseMouse: { value: mouseReact ? 1 : 0 },
-        uPageLoadProgress: { value: pageLoadAnimation ? 0 : 1 },
-        uUsePageLoadAnimation: { value: pageLoadAnimation ? 1 : 0 },
-        uBrightness: { value: brightness },
-      },
-    });
-
+    const cellField = new RenderTarget(gl, { width: 1, height: 1, depth: false, minFilter: gl.NEAREST });
+    const uniforms = {
+      iTime: { value: 0 },
+      iResolution: { value: new Color(gl.canvas.width, gl.canvas.height, gl.canvas.width / gl.canvas.height) },
+      uScale: { value: scale },
+      uGridMul: { value: new Float32Array(gridMul) },
+      uDigitSize: { value: digitSize },
+      uScanlineIntensity: { value: scanlineIntensity },
+      uGlitchAmount: { value: glitchAmount },
+      uFlickerAmount: { value: flickerAmount },
+      uNoiseAmp: { value: noiseAmp },
+      uChromaticAberration: { value: chromaticAberration },
+      uDither: { value: ditherValue },
+      uCurvature: { value: curvature },
+      uTint: { value: new Color(tintVec[0], tintVec[1], tintVec[2]) },
+      uMouse: { value: new Float32Array([smoothMouseRef.current.x, smoothMouseRef.current.y]) },
+      uMouseStrength: { value: mouseStrength },
+      uUseMouse: { value: mouseReact ? 1 : 0 },
+      uPageLoadProgress: { value: pageLoadAnimation ? 0 : 1 },
+      uUsePageLoadAnimation: { value: pageLoadAnimation ? 1 : 0 },
+      uBrightness: { value: brightness },
+      uFirstCell: { value: new Float32Array(2) },
+      uFieldSize: { value: new Float32Array(2) },
+      uCellField: { value: cellField.texture },
+    };
+    const fieldProgram = new Program(gl, { vertex: vertexShader, fragment: cellFieldShader, uniforms });
+    const fieldMesh = new Mesh(gl, { geometry, program: fieldProgram });
+    const program = new Program(gl, { vertex: vertexShader, fragment: fragmentShader, uniforms });
     const mesh = new Mesh(gl, { geometry, program });
 
     function resize() {
-      renderer.setSize(container.offsetWidth, container.offsetHeight);
+      const { offsetWidth: width, offsetHeight: height } = container;
+      if (!width || !height) return;
+      renderer.setSize(width, height);
+      // Include cell coordinates sampled outside the viewport by the barrel,
+      // glitch, chromatic offsets and the neighbouring glow taps.
+      const padding = Math.abs(curvature * scale) + 0.025 * Math.abs(glitchAmount * flickerAmount)
+        + Math.abs(chromaticAberration) / Math.min(gl.canvas.width, gl.canvas.height) + 0.002;
+      const firstCell = uniforms.uFirstCell.value;
+      const fieldSize = uniforms.uFieldSize.value;
+      for (let axis = 0; axis < 2; axis++) {
+        const density = gridMul[axis] * 15;
+        firstCell[axis] = Math.floor(-padding * density) - 1;
+        fieldSize[axis] = Math.ceil((scale + padding) * density) - firstCell[axis] + 1;
+      }
+      cellField.setSize(fieldSize[0], fieldSize[1]);
       program.uniforms.iResolution.value = new Color(
         gl.canvas.width,
         gl.canvas.height,
@@ -320,23 +354,8 @@ export default function FaultyTerminal({
     resizeObserver.observe(container);
     resize();
 
-    const visibilityObserver = new IntersectionObserver(
-      ([entry]) => {
-        isVisibleRef.current = entry.isIntersecting;
-      },
-      { rootMargin: "160px 0px", threshold: 0.01 },
-    );
-    visibilityObserver.observe(container);
-
-    const handleVisibilityChange = () => {
-      isDocumentVisibleRef.current = document.visibilityState !== "hidden";
-    };
-    document.addEventListener("visibilitychange", handleVisibilityChange);
-
     const update = (time) => {
       rafRef.current = requestAnimationFrame(update);
-
-      if (!isVisibleRef.current || !isDocumentVisibleRef.current || window.__portfolioPageScrolling) return;
       if (time - lastRenderTimeRef.current < 1000 / 45) return;
       lastRenderTimeRef.current = time;
 
@@ -368,20 +387,26 @@ export default function FaultyTerminal({
         mouseUniform[1] = smoothMouse.y;
       }
 
+      renderer.render({ scene: fieldMesh, target: cellField });
       renderer.render({ scene: mesh });
     };
 
-    rafRef.current = requestAnimationFrame(update);
     container.appendChild(gl.canvas);
-    if (mouseReact) {
-      window.addEventListener("pointermove", handleMouseMove);
-    }
+    const stopObserving = observeRenderVisibility(container, (visible) => {
+      if (visible) {
+        lastRenderTimeRef.current = 0;
+        rafRef.current = requestAnimationFrame(update);
+        if (mouseReact) window.addEventListener("pointermove", handleMouseMove, { passive: true });
+      } else {
+        cancelAnimationFrame(rafRef.current);
+        window.removeEventListener("pointermove", handleMouseMove);
+      }
+    }, { pauseDuringScroll: true });
 
     return () => {
       cancelAnimationFrame(rafRef.current);
       resizeObserver.disconnect();
-      visibilityObserver.disconnect();
-      document.removeEventListener("visibilitychange", handleVisibilityChange);
+      stopObserving();
       if (mouseReact) {
         window.removeEventListener("pointermove", handleMouseMove);
       }

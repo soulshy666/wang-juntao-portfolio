@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import Balatro from "../Balatro/Balatro";
 import SplitText from "../SplitText/SplitText";
 import ProjectPaperStack from "../ProjectPaperStack/ProjectPaperStack";
+import { SakugaButton } from "../SakugaUI/SakugaUI";
 import "./ProjectDetail.css";
 
 export default function ProjectDetail({ project, onBack, animateText = true, visualSettings }) {
@@ -51,10 +52,10 @@ export default function ProjectDetail({ project, onBack, animateText = true, vis
       </div>
 
       <header className="projectDetailHeader">
-        <a href="/#projects" className="projectDetailBack" onClick={onBack}>
-          <ArrowLeft size={18} />
+        <SakugaButton variant="secondary" size="sm" onClick={onBack}>
+          <ArrowLeft size={16} />
           返回项目列表
-        </a>
+        </SakugaButton>
         <span>羊哞哞 / PROJECT ARCHIVE</span>
       </header>
 
@@ -86,39 +87,37 @@ export default function ProjectDetail({ project, onBack, animateText = true, vis
             </div>
           </dl>
 
-          {hasExternalLink && (
-            <a
-              className="projectDetailAction"
-              href={project.link}
-              target="_blank"
-              rel="noreferrer"
-            >
-              {project.linkLabel || "游戏游玩链接"}
-              <ArrowUpRight size={18} />
-            </a>
-          )}
-          {project.documentLink && (
-            <a
-              className="projectDetailAction"
-              href={project.documentLink}
-              target="_blank"
-              rel="noreferrer"
-            >
-              策划文档
-              <ArrowUpRight size={18} />
-            </a>
-          )}
-          {project.videoLink && (
-            <a
-              className="projectDetailAction"
-              href={project.videoLink}
-              target="_blank"
-              rel="noreferrer"
-            >
-              B站演示视频
-              <ArrowUpRight size={18} />
-            </a>
-          )}
+          <div className="projectDetailActionsRow projectDetailRevealBlock">
+            {hasExternalLink && (
+              <SakugaButton
+                size="md"
+                href={project.link} target="_blank" rel="noopener noreferrer"
+              >
+                {project.linkLabel || "游戏游玩链接"}
+                <ArrowUpRight size={17} />
+              </SakugaButton>
+            )}
+            {project.documentLink && (
+              <SakugaButton
+                variant="secondary"
+                size="md"
+                href={project.documentLink} target="_blank" rel="noopener noreferrer"
+              >
+                策划文档
+                <ArrowUpRight size={17} />
+              </SakugaButton>
+            )}
+            {project.videoLink && (
+              <SakugaButton
+                variant="secondary"
+                size="md"
+                href={project.videoLink} target="_blank" rel="noopener noreferrer"
+              >
+                B站演示视频
+                <ArrowUpRight size={17} />
+              </SakugaButton>
+            )}
+          </div>
         </div>
 
         <div className="projectDetailRight">

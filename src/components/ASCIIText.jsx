@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import * as THREE from "three";
+import { observeRenderVisibility } from "./observeRenderVisibility";
 
 const vertexShader = `
 varying vec2 vUv;
@@ -48,8 +49,6 @@ Math.map = function (n, start, stop, start2, stop2) {
   return ((n - start) / (stop - start)) * (stop2 - start2) + start2;
 };
 
-const PX_RATIO = typeof window !== "undefined" ? window.devicePixelRatio : 1;
-
 class AsciiFilter {
   constructor(renderer, { fontSize, fontFamily, charset, invert } = {}) {
     this.renderer = renderer;
@@ -64,7 +63,7 @@ class AsciiFilter {
     this.domElement.appendChild(this.pre);
 
     this.canvas = document.createElement("canvas");
-    this.context = this.canvas.getContext("2d");
+    this.context = this.canvas.getContext("2d", { willReadFrequently: true });
     this.domElement.appendChild(this.canvas);
 
     this.deg = 0;
@@ -78,20 +77,14 @@ class AsciiFilter {
     this.context.msImageSmoothingEnabled = false;
     this.context.imageSmoothingEnabled = false;
 
-    this.pointerElement = null;
-    this.onMouseMove = this.onMouseMove.bind(this);
-    document.addEventListener("pointermove", this.onMouseMove);
-  }
-
-  setPointerElement(element) {
-    this.pointerElement = element;
   }
 
   setSize(width, height) {
     this.width = width;
     this.height = height;
-    this.renderer.setSize(width, height);
     this.reset();
+    // Sample a few pixels per glyph instead of reading a full-size WebGL frame back to the CPU.
+    this.renderer.setSize(Math.max(1, Math.min(width, this.cols * 2)), Math.max(1, Math.min(height, this.rows * 2)));
 
     this.center = { x: width / 2, y: height / 2 };
     this.mouse = { x: this.center.x, y: this.center.y };
@@ -133,23 +126,6 @@ class AsciiFilter {
     this.hue();
   }
 
-  onMouseMove(e) {
-    if (this.pointerElement) {
-      const bounds = this.pointerElement.getBoundingClientRect();
-      const renderedWidth = bounds.width || this.width;
-      const renderedHeight = bounds.height || this.height;
-      const x = ((e.clientX - bounds.left) / renderedWidth) * this.width;
-      const y = ((e.clientY - bounds.top) / renderedHeight) * this.height;
-      this.mouse = {
-        x: Math.min(Math.max(x, 0), this.width),
-        y: Math.min(Math.max(y, 0), this.height),
-      };
-      return;
-    }
-
-    this.mouse = { x: e.clientX * PX_RATIO, y: e.clientY * PX_RATIO };
-  }
-
   get dx() {
     return this.mouse.x - this.center.x;
   }
@@ -171,27 +147,22 @@ class AsciiFilter {
       for (let y = 0; y < h; y++) {
         for (let x = 0; x < w; x++) {
           const i = x * 4 + y * 4 * w;
-          const [r, g, b, a] = [imgData[i], imgData[i + 1], imgData[i + 2], imgData[i + 3]];
-
-          if (a === 0) {
+          if (imgData[i + 3] === 0) {
             str += " ";
             continue;
           }
 
-          const gray = (0.3 * r + 0.6 * g + 0.1 * b) / 255;
+          const gray = (0.3 * imgData[i] + 0.6 * imgData[i + 1] + 0.1 * imgData[i + 2]) / 255;
           let idx = Math.floor((1 - gray) * (this.charset.length - 1));
           if (this.invert) idx = this.charset.length - idx - 1;
           str += this.charset[idx];
         }
         str += "\n";
       }
-      this.pre.innerHTML = str;
+      this.pre.textContent = str;
     }
   }
 
-  dispose() {
-    document.removeEventListener("pointermove", this.onMouseMove);
-  }
 }
 
 class CanvasTxt {
@@ -253,7 +224,7 @@ class CanvAscii {
     this.height = height;
     this.enableWaves = enableWaves;
     this.enableRotation = enableRotation;
-    this.active = true;
+    this.active = false;
     this.lastRenderTime = 0;
 
     this.camera = new THREE.PerspectiveCamera(45, this.width / this.height, 1, 1000);
@@ -263,6 +234,7 @@ class CanvAscii {
     this.mouse = { x: this.width / 2, y: this.height / 2 };
 
     this.onMouseMove = this.onMouseMove.bind(this);
+    this.animate = this.animate.bind(this);
   }
 
   async init() {
@@ -273,7 +245,7 @@ class CanvAscii {
       // Font loading failed, continue with fallback.
     }
     await document.fonts.ready;
-
+    if (this.disposed) return;
     this.setMesh();
     this.setRenderer();
   }
@@ -322,13 +294,8 @@ class CanvAscii {
       fontSize: this.asciiFontSize,
       invert: true,
     });
-    this.filter.setPointerElement(this.container);
-
     this.container.appendChild(this.filter.domElement);
     this.setSize(this.width, this.height);
-
-    document.addEventListener("pointermove", this.onMouseMove);
-    document.addEventListener("touchmove", this.onMouseMove, { passive: true });
   }
 
   setSize(w, h) {
@@ -343,12 +310,7 @@ class CanvAscii {
     this.center = { x: w / 2, y: h / 2 };
   }
 
-  load() {
-    this.animate();
-  }
-
-  onMouseMove(evt) {
-    const e = evt.touches ? evt.touches[0] : evt;
+  onMouseMove(e) {
     const bounds = this.container.getBoundingClientRect();
     const renderedWidth = bounds.width || this.width;
     const renderedHeight = bounds.height || this.height;
@@ -358,28 +320,31 @@ class CanvAscii {
       x: Math.min(Math.max(x, 0), this.width),
       y: Math.min(Math.max(y, 0), this.height),
     };
+    this.filter.mouse = this.mouse;
   }
 
-  animate() {
-    const animateFrame = (time) => {
-      this.animationFrameId = requestAnimationFrame(animateFrame);
-      if (!this.active || window.__portfolioPageScrolling || time - this.lastRenderTime < 1000 / 30) return;
-      this.lastRenderTime = time;
-      this.render();
-    };
-    this.animationFrameId = requestAnimationFrame(animateFrame);
+  animate(time) {
+    this.animationFrameId = requestAnimationFrame(this.animate);
+    if (time - this.lastRenderTime < 1000 / 30) return;
+    this.lastRenderTime = time;
+    this.render();
   }
 
   setActive(active) {
+    if (this.active === active) return;
     this.active = active;
-    if (active) this.lastRenderTime = 0;
+    if (active) {
+      this.lastRenderTime = 0;
+      this.animationFrameId = requestAnimationFrame(this.animate);
+      document.addEventListener("pointermove", this.onMouseMove, { passive: true });
+    } else {
+      cancelAnimationFrame(this.animationFrameId);
+      document.removeEventListener("pointermove", this.onMouseMove);
+    }
   }
 
   render() {
     const time = new Date().getTime() * 0.001;
-
-    this.textCanvas.render();
-    this.texture.needsUpdate = true;
 
     this.mesh.material.uniforms.uTime.value = Math.sin(time);
 
@@ -418,16 +383,15 @@ class CanvAscii {
   }
 
   dispose() {
-    cancelAnimationFrame(this.animationFrameId);
+    this.disposed = true;
+    this.setActive(false);
     if (this.filter) {
-      this.filter.dispose();
       if (this.filter.domElement.parentNode) {
         this.container.removeChild(this.filter.domElement);
       }
     }
-    document.removeEventListener("pointermove", this.onMouseMove);
-    document.removeEventListener("touchmove", this.onMouseMove);
     this.clear();
+    this.texture?.dispose();
     if (this.renderer) {
       this.renderer.dispose();
       this.renderer.forceContextLoss();
@@ -445,101 +409,43 @@ export default function ASCIIText({
   enableRotation = true,
 }) {
   const containerRef = useRef(null);
-  const asciiRef = useRef(null);
 
   useEffect(() => {
-    if (!containerRef.current) return;
-
-    let cancelled = false;
-    let observer = null;
-    let visibilityObserver = null;
-    let ro = null;
-    let isIntersecting = true;
-
-    const updateActivity = () => {
-      asciiRef.current?.setActive(isIntersecting && document.visibilityState !== "hidden");
-    };
-
-    const handleVisibilityChange = () => updateActivity();
-
-    const observeActivity = (container) => {
-      visibilityObserver = new IntersectionObserver(
-        ([entry]) => {
-          isIntersecting = entry.isIntersecting;
-          updateActivity();
-        },
-        { rootMargin: "160px 0px", threshold: 0.01 },
-      );
-      visibilityObserver.observe(container);
-      document.addEventListener("visibilitychange", handleVisibilityChange);
-    };
-
-    const createAndInit = async (container, w, h) => {
-      const instance = new CanvAscii(
-        { text, asciiFontSize, textFontSize, textColor, planeBaseHeight, enableWaves, enableRotation },
-        container,
-        w,
-        h,
-      );
-      await instance.init();
-      return instance;
-    };
-
-    const setup = async () => {
-      const { width, height } = containerRef.current.getBoundingClientRect();
-
-      if (width === 0 || height === 0) {
-        observer = new IntersectionObserver(
-          async ([entry]) => {
-            if (cancelled) return;
-            if (entry.isIntersecting && entry.boundingClientRect.width > 0 && entry.boundingClientRect.height > 0) {
-              const { width: w, height: h } = entry.boundingClientRect;
-              observer.disconnect();
-              observer = null;
-
-              if (!cancelled) {
-                asciiRef.current = await createAndInit(containerRef.current, w, h);
-                if (!cancelled && asciiRef.current) {
-                  asciiRef.current.load();
-                  observeActivity(containerRef.current);
-                }
-              }
-            }
-          },
-          { threshold: 0.1 },
-        );
-        observer.observe(containerRef.current);
+    const container = containerRef.current;
+    let instance;
+    let visible = false;
+    let disposed = false;
+    const stopObserving = observeRenderVisibility(container, async (next) => {
+      visible = next;
+      if (instance || !visible) {
+        if (instance?.filter) instance.setActive(visible);
         return;
       }
-
-      asciiRef.current = await createAndInit(containerRef.current, width, height);
-      if (!cancelled && asciiRef.current) {
-        asciiRef.current.load();
-        observeActivity(containerRef.current);
-
-        ro = new ResizeObserver((entries) => {
-          if (!entries[0] || !asciiRef.current) return;
-          const { width: w, height: h } = entries[0].contentRect;
-          if (w > 0 && h > 0) {
-            asciiRef.current.setSize(w, h);
-          }
-        });
-        ro.observe(containerRef.current);
+      instance = new CanvAscii(
+        { text, asciiFontSize, textFontSize, textColor, planeBaseHeight, enableWaves, enableRotation },
+        container,
+        container.clientWidth,
+        container.clientHeight,
+      );
+      await instance.init();
+      if (!disposed) {
+        if (container.clientWidth && container.clientHeight) instance.setSize(container.clientWidth, container.clientHeight);
+        instance.setActive(visible);
       }
-    };
-
-    setup();
+    }, { pauseDuringScroll: true });
+    const resizeObserver = new ResizeObserver(([entry]) => {
+      const { width, height } = entry.contentRect;
+      if (instance?.filter && width > 0 && height > 0 && (instance.width !== width || instance.height !== height)) {
+        instance.setSize(width, height);
+      }
+    });
+    resizeObserver.observe(container);
 
     return () => {
-      cancelled = true;
-      if (observer) observer.disconnect();
-      if (visibilityObserver) visibilityObserver.disconnect();
-      document.removeEventListener("visibilitychange", handleVisibilityChange);
-      if (ro) ro.disconnect();
-      if (asciiRef.current) {
-        asciiRef.current.dispose();
-        asciiRef.current = null;
-      }
+      disposed = true;
+      stopObserving();
+      resizeObserver.disconnect();
+      instance?.dispose();
     };
   }, [text, asciiFontSize, textFontSize, textColor, planeBaseHeight, enableWaves, enableRotation]);
 

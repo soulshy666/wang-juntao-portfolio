@@ -170,7 +170,7 @@ export default function VisualEditor({ settings, defaultSettings, password, onCh
             <Lock size={24} />
           </div>
           <h2>输入密码</h2>
-          <p>按 Tab 呼出的视觉编辑器需要密码才能修改参数。</p>
+          <p>按 Alt + Shift + E 打开视觉编辑器，输入密码后即可修改参数。</p>
           <input
             ref={passwordInputRef}
             type="password"
@@ -257,10 +257,6 @@ export default function VisualEditor({ settings, defaultSettings, password, onCh
             </div>
           ) : activePanel === "screen" ? (
             <div className="visualControlGrid">
-              <NumberControl label="屏幕左侧位置 %" value={settings.screen.slotLeft} min={32} max={48} step={0.1} onChange={(value) => updateGroup("screen", "slotLeft", value)} />
-              <NumberControl label="屏幕顶部位置 %" value={settings.screen.slotTop} min={34} max={48} step={0.1} onChange={(value) => updateGroup("screen", "slotTop", value)} />
-              <NumberControl label="屏幕宽度 %" value={settings.screen.slotWidth} min={22} max={38} step={0.1} onChange={(value) => updateGroup("screen", "slotWidth", value)} />
-              <NumberControl label="屏幕高度 %" value={settings.screen.slotHeight} min={18} max={32} step={0.1} onChange={(value) => updateGroup("screen", "slotHeight", value)} />
               <NumberControl label="嵌入画面宽度 vw" value={settings.screen.frameWidthVw} min={90} max={170} step={1} onChange={(value) => updateGroup("screen", "frameWidthVw", value)} />
               <NumberControl label="嵌入画面高度 vh" value={settings.screen.frameHeightVh} min={80} max={130} step={1} onChange={(value) => updateGroup("screen", "frameHeightVh", value)} />
               <NumberControl label="嵌入画面缩放" value={settings.screen.frameScale} min={0.2} max={0.34} step={0.001} onChange={(value) => updateGroup("screen", "frameScale", value)} />
@@ -347,7 +343,7 @@ export default function VisualEditor({ settings, defaultSettings, password, onCh
           ) : null}
 
           <footer className="visualEditorFooter">
-            <span>Tab 打开编辑器，Esc 退出。退出会询问是否保存；不保存会还原本次调节。</span>
+            <span>Alt + Shift + E 打开编辑器，Esc 退出。退出时可选择保存或放弃本次调节。</span>
             <button type="button" onClick={discardAndExit}>
               不保存退出
             </button>

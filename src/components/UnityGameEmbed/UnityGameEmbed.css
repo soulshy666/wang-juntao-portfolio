@@ -35,7 +35,7 @@
 
 .unityGameHeading p {
   margin: 0 0 8px;
-  color: #c084fc;
+  color: var(--genga-muted);
   font-size: 12px;
   font-weight: 900;
 }
@@ -47,33 +47,21 @@
 }
 
 .unityGameHeading > span {
-  color: rgba(248, 245, 255, 0.58);
+  color: var(--genga-muted);
   font-size: 13px;
   font-weight: 700;
 }
 
 .unityGameViewport {
   position: relative;
+  container-type: inline-size;
   min-height: 420px;
   overflow: hidden;
-  border: 1px solid rgba(192, 132, 252, 0.42);
-  background: rgba(7, 4, 12, 0.9);
+  border: var(--sk-bw) solid var(--sk-ink);
+  border-radius: var(--sk-r);
+  box-shadow: var(--sk-alt-sh);
+  background: var(--genga-paper);
   aspect-ratio: 16 / 9;
-}
-
-.unityGameViewport::before {
-  position: absolute;
-  inset: 0;
-  content: "";
-  pointer-events: none;
-  background:
-    linear-gradient(rgba(192, 132, 252, 0.06) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(192, 132, 252, 0.06) 1px, transparent 1px);
-  background-size: 32px 32px;
-}
-
-.unityGameViewport.isStarted::before {
-  display: none;
 }
 
 .unityGameFrame {
@@ -90,63 +78,38 @@
   z-index: 1;
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
-  padding: clamp(24px, 5vw, 72px);
+  padding: clamp(18px, 5cqw, 48px);
   align-items: center;
-  gap: 22px;
+  gap: clamp(12px, 3cqw, 24px);
+  color: var(--sk-ink);
 }
 
 .unityGameLaunchIcon {
   display: grid;
-  width: 68px;
-  height: 68px;
+  width: 48px;
+  height: 48px;
   place-items: center;
-  color: #09050d;
-  background: #f8f5ff;
+  color: var(--sk-ink);
+  background: var(--sk-soft);
+  border-radius: var(--sk-r);
 }
 
 .unityGameLaunch strong {
   display: block;
-  font-size: clamp(24px, 2.4vw, 40px);
+  font-size: clamp(20px, 4cqw, 32px);
 }
 
 .unityGameLaunch p {
   margin: 10px 0 0;
-  color: rgba(248, 245, 255, 0.62);
-  font-size: 15px;
-}
-
-.unityGameLaunch button {
-  display: inline-flex;
-  min-height: 50px;
-  padding: 0 22px;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  border: 0;
-  color: #09050d;
-  background: #f8f5ff;
-  font: inherit;
-  font-size: 15px;
-  font-weight: 850;
-  cursor: pointer;
-  transition: color 180ms ease, background 180ms ease, transform 180ms ease;
-}
-
-.unityGameLaunch button:hover,
-.unityGameLaunch button:focus-visible {
-  color: #fff;
-  background: #7c3aed;
-  transform: translateY(-2px);
+  color: var(--genga-muted);
+  font-size: 14px;
 }
 
 .unityGameAutoload {
   display: inline-flex;
-  min-height: 48px;
-  padding: 0 18px;
   align-items: center;
   gap: 10px;
-  color: rgba(248, 245, 255, 0.76);
-  background: rgba(124, 58, 237, 0.18);
+  color: var(--genga-muted);
   font-size: 13px;
   font-weight: 750;
 }
@@ -154,7 +117,8 @@
 .unityGameAutoload i {
   width: 8px;
   height: 8px;
-  background: #c084fc;
+  border-radius: 50%;
+  background: var(--sk-pri);
   animation: unityAutoloadPulse 900ms ease-in-out infinite alternate;
 }
 
@@ -163,23 +127,6 @@
     opacity: 0.3;
     transform: scale(0.72);
   }
-}
-
-.unityGameCorner {
-  position: absolute;
-  right: 16px;
-  bottom: 16px;
-  z-index: 2;
-  display: grid;
-  width: 40px;
-  height: 40px;
-  place-items: center;
-  color: rgba(248, 245, 255, 0.48);
-  pointer-events: none;
-}
-
-.unityGameViewport.isStarted .unityGameCorner {
-  display: none;
 }
 
 @media (max-width: 760px) {
@@ -196,13 +143,17 @@
     min-height: 360px;
     aspect-ratio: auto;
   }
+}
 
+@container (max-width: 480px) {
   .unityGameLaunch {
     grid-template-columns: auto minmax(0, 1fr);
+    align-content: center;
   }
 
-  .unityGameLaunch button {
-    grid-column: 1 / -1;
+  .unityGameLaunch > :last-child {
+    grid-column: 2;
+    justify-self: start;
   }
 }
 

@@ -1,6 +1,5 @@
 import {
   ArrowLeft,
-  ArrowUpRight,
   Code2,
   Crosshair,
   Dice5,
@@ -20,7 +19,7 @@ import {
   UserRound,
   Wand2,
 } from "lucide-react";
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState } from "react";
 import ASCIIText from "./components/ASCIIText";
 import FaultyTerminal from "./components/FaultyTerminal";
 import GooeyNav from "./components/GooeyNav/GooeyNav";
@@ -28,11 +27,19 @@ import PixelGooeyNav from "./components/PixelGooeyNav/PixelGooeyNav";
 import BorderGlow from "./components/BorderGlow/BorderGlow";
 import ProjectDetail from "./components/ProjectDetail/ProjectDetail";
 import ProjectFanStack from "./components/ProjectFanStack/ProjectFanStack";
+import { initialProjectFilter, projectFilterTransition } from "./components/ProjectFanStack/projectFilterTransition";
 import ProjectRouteTransition from "./components/ProjectRouteTransition/ProjectRouteTransition";
-import FavoriteTimeline from "./components/FavoriteTimeline/FavoriteTimeline";
+import FavoriteTimeline, { FavoriteVideoBackground } from "./components/FavoriteTimeline/FavoriteTimeline";
 import VisualEditor from "./components/VisualEditor";
 
 import AwardsShowcase from "./components/AwardsShowcase/AwardsShowcase";
+import ContactFooter from "./components/ContactFooter/ContactFooter";
+import PortfolioNavigation from "./components/SakugaUI/PortfolioNavigation";
+import ShaderTvScene from "./components/ShaderTvScene/ShaderTvScene";
+import {
+  SakugaButton,
+  SakugaToastHost,
+} from "./components/SakugaUI/SakugaUI";
 
 const EDITOR_PASSWORD = "838485";
 const VISUAL_SETTINGS_KEY = "wjt-portfolio-visual-settings-v1";
@@ -234,54 +241,23 @@ function cloneSettings(settings) {
   return JSON.parse(JSON.stringify(settings));
 }
 
-let pageScrollAnimationFrame = 0;
+function scrollToPosition(top, instant = false) {
+  const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  window.scrollTo({ top, behavior: instant || reduceMotion ? "instant" : "smooth" });
+}
 
-function animateToScrollPosition(top, duration = 480) {
-  const root = document.documentElement;
-  const previousScrollBehavior = root.style.scrollBehavior;
-  const startTop = window.scrollY;
-  const distance = top - startTop;
+function pinnedStride(section, count) {
+  if (count <= 1) return 0;
+  return (section.offsetHeight - section.firstElementChild.offsetHeight) / (count - 1);
+}
 
-  window.cancelAnimationFrame(pageScrollAnimationFrame);
-  root.style.scrollBehavior = "auto";
-  root.classList.add("is-page-scrolling");
-  window.__portfolioPageScrolling = true;
-  window.dispatchEvent(new Event("portfolio-page-scroll-start"));
+function scrollToItem(section, count, index, instant = false) {
+  scrollToPosition(section.offsetTop + pinnedStride(section, count) * index, instant);
+}
 
-  if (Math.abs(distance) < 2) {
-    window.scrollTo({ top, left: 0, behavior: "auto" });
-    root.classList.remove("is-page-scrolling");
-    window.__portfolioPageScrolling = false;
-    root.style.scrollBehavior = previousScrollBehavior;
-    window.dispatchEvent(new Event("portfolio-page-scroll-end"));
-    return;
-  }
-
-  const startTime = performance.now();
-  const easeInOutCubic = (progress) =>
-    progress < 0.5
-      ? 4 * progress * progress * progress
-      : 1 - Math.pow(-2 * progress + 2, 3) / 2;
-
-  const tick = (time) => {
-    const progress = Math.min((time - startTime) / duration, 1);
-    const eased = easeInOutCubic(progress);
-    window.scrollTo({ top: startTop + distance * eased, left: 0, behavior: "auto" });
-
-    if (progress < 1) {
-      pageScrollAnimationFrame = window.requestAnimationFrame(tick);
-      return;
-    }
-
-    window.scrollTo({ top, left: 0, behavior: "auto" });
-    root.classList.remove("is-page-scrolling");
-    window.__portfolioPageScrolling = false;
-    root.style.scrollBehavior = previousScrollBehavior;
-    pageScrollAnimationFrame = 0;
-    window.dispatchEvent(new Event("portfolio-page-scroll-end"));
-  };
-
-  pageScrollAnimationFrame = window.requestAnimationFrame(tick);
+function tvZoomDistance(section) {
+  // Reserve part of the pinned screen for reading the tags after the zoom finishes.
+  return Math.max(1, (section.offsetHeight - section.firstElementChild.offsetHeight) * 0.7);
 }
 
 function mergeKnownGroup(defaults, source = {}) {
@@ -350,7 +326,7 @@ function ViewportVideo({ className, src, type = "video/mp4" }) {
 
     const observer = new IntersectionObserver(
       ([entry]) => {
-        if (entry.isIntersecting && document.visibilityState !== "hidden" && !window.__portfolioPageScrolling) {
+        if (entry.isIntersecting && document.visibilityState !== "hidden") {
           video.play().catch(() => {});
         } else {
           video.pause();
@@ -362,18 +338,16 @@ function ViewportVideo({ className, src, type = "video/mp4" }) {
     const handleVisibilityChange = () => {
       const rect = video.getBoundingClientRect();
       const nearViewport = rect.bottom > -240 && rect.top < window.innerHeight + 240;
-      if (document.visibilityState === "hidden" || !nearViewport || window.__portfolioPageScrolling) video.pause();
+      if (document.visibilityState === "hidden" || !nearViewport) video.pause();
       else video.play().catch(() => {});
     };
 
     observer.observe(video);
     document.addEventListener("visibilitychange", handleVisibilityChange);
-    window.addEventListener("portfolio-page-scroll-end", handleVisibilityChange);
 
     return () => {
       observer.disconnect();
       document.removeEventListener("visibilitychange", handleVisibilityChange);
-      window.removeEventListener("portfolio-page-scroll-end", handleVisibilityChange);
       video.pause();
     };
   }, []);
@@ -431,9 +405,11 @@ function HeroVisual({ terminalSettings, terminalGrid, asciiSettings, onExplore, 
             </div>
             <span className="heroWelcome">欢迎来到我的主页。</span>
             {onExplore && (
-              <button className="heroExploreButton" type="button" onClick={onExplore}>
-                了解更多
-              </button>
+              <div className="heroExploreButtonWrap">
+                <SakugaButton size="lg" onClick={onExplore}>
+                  了解更多
+                </SakugaButton>
+              </div>
             )}
           </div>
           <blockquote className="heroQuote">
@@ -452,12 +428,6 @@ const stats = [
   { value: "5+", label: "可展示游戏项目" },
   { value: "7天", label: "AI Native Demo 闭环" },
   { value: "Top 3", label: "高校创作大赛三等奖" },
-];
-
-const awards = [
-  { result: "三等奖", name: "莉莉丝高校游戏创作大赛" },
-  { result: "第一名", name: "网易 MiniGame 初赛" },
-  { result: "第一名", name: "2026 CIGA 万物破元站" },
 ];
 
 const projects = [
@@ -724,23 +694,28 @@ const projects = [
   },
 ];
 
-const ACTIVITIES_PAGE = 2;
-const FIRST_PROJECT_PAGE = ACTIVITIES_PAGE + 1;
-const LAST_PROJECT_PAGE = FIRST_PROJECT_PAGE + projects.length - 1;
-const FAVORITE_PAGE_COUNT = 6;
-const STRENGTHS_PAGE = LAST_PROJECT_PAGE + 1;
-const LAST_FAVORITE_PAGE = STRENGTHS_PAGE + FAVORITE_PAGE_COUNT - 1;
-const CONTACT_PAGE = LAST_FAVORITE_PAGE + 1;
-const PROFILE_PAGE = CONTACT_PAGE;
-const PAGE_COUNT = PROFILE_PAGE + 1;
+const PROJECT_FILTERS = [
+  { value: "all", label: "全部作品" },
+  {
+    value: "jam",
+    label: "Game Jam",
+    slugs: ["beast-incarnation", "job-hop-life", "wood-cat", "anchor-cat", "chrono-chick"],
+  },
+  {
+    value: "indie",
+    label: "独立与赛事",
+    slugs: ["cat-shadow-stealth", "headhunter-company", "apple-falls-up", "endless-rush-hour"],
+  },
+  {
+    value: "recreation",
+    label: "技术复刻",
+    slugs: ["chibi-valorant", "balatro-shader", "ue5-jett-3c"],
+  },
+].map(({ value, label, slugs }) => ({
+  value, label,
+  items: slugs ? projects.filter((project) => slugs.includes(project.slug)) : projects,
+}));
 
-function getNavIndexForPage(page) {
-  if (page >= CONTACT_PAGE) return 4;
-  if (page === ACTIVITIES_PAGE) return 1;
-  if (page >= STRENGTHS_PAGE && page <= LAST_FAVORITE_PAGE) return 3;
-  if (page >= FIRST_PROJECT_PAGE && page <= LAST_PROJECT_PAGE) return 2;
-  return 0;
-}
 
 const strengths = [
   {
@@ -1060,19 +1035,21 @@ function PortfolioApp({
   visualSettings,
   editorOpen = false,
 }) {
-  const [transitionProgress, setTransitionProgress] = useState(0);
-  const [transitionPhase, setTransitionPhase] = useState("idle");
+  const [isTvSettled, setIsTvSettled] = useState(false);
+  const [projectFilter, dispatchProjectFilter] = useReducer(projectFilterTransition, initialProjectFilter);
+  const visibleProjects = PROJECT_FILTERS[projectFilter.displayed].items;
+
   const [activeProjectIndex, setActiveProjectIndex] = useState(() =>
     Math.min(projects.length - 1, Math.max(0, initialProjectIndex)),
   );
   const [activeFavoriteIndex, setActiveFavoriteIndex] = useState(0);
+  const [favoriteVideoVisible, setFavoriteVideoVisible] = useState(false);
   const [activeNavIndex, setActiveNavIndex] = useState(0);
-  const [activityEntryKey, setActivityEntryKey] = useState(0);
+  const tvScreenSlotRef = useRef(null);
   const transitionRef = useRef(null);
-  const transitionProgressRef = useRef(0);
-  const transitionAnimatingRef = useRef(false);
-  const transitionTimerRef = useRef(null);
-  const activePageRef = useRef(0);
+  const tvTravelRef = useRef(0);
+  const backdropRef = useRef(null);
+  const restoredRef = useRef(false);
   const profileRef = useRef(null);
   const projectsRef = useRef(null);
   const strengthsRef = useRef(null);
@@ -1096,340 +1073,210 @@ function PortfolioApp({
     animated: glowSettings.animated,
     colors: [glowSettings.colorOne, glowSettings.colorTwo, glowSettings.colorThree],
   };
-  const gooeyDemoItems = useMemo(
-    () => [
-      { label: "主页", href: "#top" },
-      { label: "荣誉", href: "#activities" },
-      { label: "项目", href: "#projects" },
-      { label: "最爱", href: "#strengths" },
-      { label: "关于我", href: "#profile" },
-    ],
-    [],
-  );
-
   const terminalGrid = useMemo(
     () => [terminalSettings.gridX, terminalSettings.gridY],
     [terminalSettings.gridX, terminalSettings.gridY],
   );
 
-  useEffect(() => {
-    transitionProgressRef.current = transitionProgress;
-  }, [transitionProgress]);
+  useLayoutEffect(() => {
+    if (!isActive) {
+      restoredRef.current = false;
+      return;
+    }
+    if (restoredRef.current) return;
+    const hash = window.location.hash;
+    const returnToProjects = new URLSearchParams(window.location.search).get("return") === "projects";
+    if (hash === "#projects" || returnToProjects) {
+      const index = visibleProjects.indexOf(projects[initialProjectIndex]);
+      if (index < 0 && projectFilter.displayed !== 0) {
+        dispatchProjectFilter({ type: "reset", index: 0 });
+        return;
+      }
+      scrollToItem(projectsRef.current, visibleProjects.length, Math.max(0, index), true);
+      if (returnToProjects) window.history.replaceState(null, "", "/#projects");
+    } else if (hash === "#strengths") {
+      scrollToItem(strengthsRef.current, favoriteGameModules.length, initialFavoriteIndex, true);
+    } else if (hash === "#profile" || hash === "#activities") {
+      scrollToPosition(document.getElementById(hash.slice(1)).offsetTop, true);
+    }
+    restoredRef.current = true;
+  }, [isActive, initialProjectIndex, initialFavoriteIndex, projectFilter.displayed, visibleProjects]);
 
   useLayoutEffect(() => {
-    if (!isActive) return undefined;
+    if (!isActive) return;
+    const hero = transitionRef.current;
+    const awards = activitiesRef.current;
+    const projectsSection = projectsRef.current;
+    const favorites = strengthsRef.current;
+    const footer = contactRef.current;
+    let layout;
+    const backdrop = backdropRef.current;
+    const page = backdrop.parentElement;
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const fadeDuration = 760;
+    let backdropScene, fadeFrame;
+    let lastSettled, lastNav, lastProject, lastFavorite;
+    let lastDepth, lastVideoOpacity, lastTone, lastVideoVisible;
 
-    const params = new URLSearchParams(window.location.search);
-    const shouldRestoreProjects = params.get("return") === "projects" || window.location.hash === "#projects";
-    const shouldRestoreFavorites = window.location.hash === "#strengths";
-
-    if (!shouldRestoreProjects && !shouldRestoreFavorites) return undefined;
-
-    transitionProgressRef.current = 1;
-    setTransitionProgress(1);
-    setTransitionPhase("idle");
-
-    const root = document.documentElement;
-    const previousScrollBehavior = root.style.scrollBehavior;
-    root.style.scrollBehavior = "auto";
-
-    if (shouldRestoreProjects) {
-      const projectTop = projectsRef.current?.offsetTop;
-      if (typeof projectTop !== "number") {
-        root.style.scrollBehavior = previousScrollBehavior;
-        return undefined;
+    const paintBackdrop = (depth, videoOpacity) => {
+      if (depth !== lastDepth) {
+        backdrop.style.setProperty("--ink-level", String(depth));
+        lastDepth = depth;
       }
-
-      const restoredProjectIndex = Math.min(projects.length - 1, Math.max(0, initialProjectIndex));
-      const restoredProjectPage = FIRST_PROJECT_PAGE + restoredProjectIndex;
-      activePageRef.current = restoredProjectPage;
-      setActiveProjectIndex(restoredProjectIndex);
-      setActiveNavIndex(getNavIndexForPage(restoredProjectPage));
-      window.scrollTo(0, projectTop + restoredProjectIndex * window.innerHeight);
-      window.history.replaceState(null, "", "/#projects");
-    }
-
-    if (shouldRestoreFavorites) {
-      const favoriteTop = strengthsRef.current?.offsetTop;
-      if (typeof favoriteTop !== "number") {
-        root.style.scrollBehavior = previousScrollBehavior;
-        return undefined;
+      // Switch foreground ink at the luminance crossover while the surface keeps fading.
+      const tone = depth < .20 ? "paper" : depth < .585 ? "dim-paper" : depth < .76 ? "dim-ink" : "ink";
+      if (tone !== lastTone) {
+        page.dataset.tone = tone;
+        lastTone = tone;
       }
-
-      const restoredFavoriteIndex = Math.min(favoriteGameModules.length - 1, Math.max(0, initialFavoriteIndex));
-      const restoredFavoritePage = STRENGTHS_PAGE + restoredFavoriteIndex;
-      activePageRef.current = restoredFavoritePage;
-      setActiveFavoriteIndex(restoredFavoriteIndex);
-      setActiveNavIndex(getNavIndexForPage(restoredFavoritePage));
-      window.scrollTo(0, favoriteTop + restoredFavoriteIndex * window.innerHeight);
-      window.history.replaceState(null, "", "/#strengths");
-    }
-
-    root.style.scrollBehavior = previousScrollBehavior;
-
-    return undefined;
-  }, [initialFavoriteIndex, initialProjectIndex, isActive]);
-
-  useEffect(() => {
-    if (isActive && !routeTransitionActive) {
-      transitionAnimatingRef.current = false;
-    }
-  }, [isActive, routeTransitionActive]);
-
-  useEffect(() => {
-    if (!isActive) return undefined;
-
-    const transitionDuration = 1500;
-    const sectionDuration = 520;
-    const projectSectionDuration = 520;
-
-    const getPageTop = (page) => {
-      if (page <= 1) return 0;
-      if (page >= FIRST_PROJECT_PAGE && page <= LAST_PROJECT_PAGE) {
-        return (projectsRef.current?.offsetTop ?? 0) + (page - FIRST_PROJECT_PAGE) * window.innerHeight;
+      if (videoOpacity !== lastVideoOpacity) {
+        backdrop.style.setProperty("--game-opacity", String(videoOpacity));
+        backdrop.toggleAttribute("data-covered", videoOpacity === 1);
+        lastVideoOpacity = videoOpacity;
       }
-      if (page >= STRENGTHS_PAGE && page <= LAST_FAVORITE_PAGE) {
-        return (strengthsRef.current?.offsetTop ?? 0) + (page - STRENGTHS_PAGE) * window.innerHeight;
+      if ((videoOpacity > 0) !== lastVideoVisible) {
+        lastVideoVisible = videoOpacity > 0;
+        setFavoriteVideoVisible(lastVideoVisible);
       }
-      if (page === ACTIVITIES_PAGE) return activitiesRef.current?.offsetTop ?? 0;
-      if (page === CONTACT_PAGE || page === PROFILE_PAGE) return contactRef.current?.offsetTop ?? 0;
-      return 0;
     };
 
-    const getCurrentPage = () => {
-      if (window.scrollY <= Math.max(4, window.innerHeight * 0.25)) {
-        return transitionProgressRef.current >= 0.5 ? 1 : 0;
+    const showBackdrop = (scene) => {
+      if (scene === backdropScene) return;
+      const firstPaint = backdropScene === undefined;
+      backdropScene = scene;
+      cancelAnimationFrame(fadeFrame);
+      const depth = scene === 0 || scene === 2 ? 0 : 1;
+      const video = scene === 3 ? 1 : 0;
+      if (firstPaint || reducedMotion.matches) {
+        paintBackdrop(depth, video);
+        return;
       }
-
-      const projectSection = projectsRef.current;
-      if (projectSection) {
-        const projectTop = projectSection.offsetTop;
-        const projectBottom = projectTop + projectSection.offsetHeight - window.innerHeight;
-        if (window.scrollY >= projectTop - 4 && window.scrollY <= projectBottom + 4) {
-          return Math.min(
-            LAST_PROJECT_PAGE,
-            Math.max(
-              FIRST_PROJECT_PAGE,
-              FIRST_PROJECT_PAGE + Math.round((window.scrollY - projectTop) / window.innerHeight),
-            ),
-          );
+      const startDepth = lastDepth;
+      const startVideo = lastVideoOpacity;
+      const started = performance.now();
+      const fade = (now) => {
+        const t = Math.max(0, Math.min(1, (now - started) / fadeDuration));
+        if (t === 1 || reducedMotion.matches) {
+          paintBackdrop(depth, video);
+          return;
         }
-      }
-
-      const favoriteSection = strengthsRef.current;
-      if (favoriteSection) {
-        const favoriteTop = favoriteSection.offsetTop;
-        const favoriteBottom = favoriteTop + favoriteSection.offsetHeight - window.innerHeight;
-        if (window.scrollY >= favoriteTop - 4 && window.scrollY <= favoriteBottom + 4) {
-          return Math.min(
-            LAST_FAVORITE_PAGE,
-            Math.max(
-              STRENGTHS_PAGE,
-              STRENGTHS_PAGE + Math.round((window.scrollY - favoriteTop) / window.innerHeight),
-            ),
-          );
-        }
-      }
-
-      let closestPage = ACTIVITIES_PAGE;
-      let closestDistance = Number.POSITIVE_INFINITY;
-
-      [ACTIVITIES_PAGE, CONTACT_PAGE].forEach((page) => {
-        const distance = Math.abs(getPageTop(page) - window.scrollY);
-        if (distance < closestDistance) {
-          closestDistance = distance;
-          closestPage = page;
-        }
-      });
-
-      return closestPage;
-    };
-
-    const triggerPage = (targetPage) => {
-      const previousPage = activePageRef.current;
-      transitionAnimatingRef.current = true;
-      activePageRef.current = targetPage;
-      setActiveNavIndex(getNavIndexForPage(targetPage));
-      if (targetPage === ACTIVITIES_PAGE && previousPage !== ACTIVITIES_PAGE) {
-        setActivityEntryKey((key) => key + 1);
-      }
-
-      if (targetPage >= FIRST_PROJECT_PAGE && targetPage <= LAST_PROJECT_PAGE) {
-        setActiveProjectIndex(targetPage - FIRST_PROJECT_PAGE);
-      }
-      if (targetPage >= STRENGTHS_PAGE && targetPage <= LAST_FAVORITE_PAGE) {
-        setActiveFavoriteIndex(targetPage - STRENGTHS_PAGE);
-      }
-
-      if (targetPage <= 1) {
-        animateToScrollPosition(0);
-        setTransitionPhase(targetPage === 1 ? "enter-tv" : "leave-tv");
-        const targetProgress = targetPage === 1 ? 1 : 0;
-        transitionProgressRef.current = targetProgress;
-        setTransitionProgress(targetProgress);
-      } else {
-        setTransitionPhase("idle");
-        transitionProgressRef.current = 1;
-        setTransitionProgress(1);
-        animateToScrollPosition(getPageTop(targetPage));
-      }
-
-      if (transitionTimerRef.current) {
-        window.clearTimeout(transitionTimerRef.current);
-      }
-
-      const releasePageLock = () => {
-        setTransitionPhase("idle");
-        transitionAnimatingRef.current = false;
-        transitionTimerRef.current = null;
+        const eased = t * t * (3 - 2 * t);
+        paintBackdrop(startDepth + (depth - startDepth) * eased, startVideo + (video - startVideo) * eased);
+        fadeFrame = requestAnimationFrame(fade);
       };
-
-      const isProjectPage = targetPage >= FIRST_PROJECT_PAGE && targetPage <= LAST_PROJECT_PAGE;
-
-      transitionTimerRef.current = window.setTimeout(
-        releasePageLock,
-        targetPage <= 1 ? transitionDuration : isProjectPage ? projectSectionDuration : sectionDuration,
-      );
+      fadeFrame = requestAnimationFrame(fade);
     };
 
-    const onWheel = (event) => {
-      if (editorOpen) return;
-      if (event.defaultPrevented) return;
-      const awardsSection = activitiesRef.current;
-      const awardsScroller = awardsSection?.querySelector(".scroll-stack");
-      const awardsAtTop = Math.abs(window.scrollY - (awardsSection?.offsetTop ?? -10000)) < 5;
-      if (awardsAtTop && awardsScroller && (
-        (event.deltaY > 0 && awardsScroller.scrollTop < awardsScroller.scrollHeight - awardsScroller.clientHeight - 2) ||
-        (event.deltaY < 0 && awardsScroller.scrollTop > 2)
-      )) {
-        // Keep the site's page-by-page wheel navigation from skipping the award stack.
-        if (!awardsScroller.contains(event.target)) {
-          event.preventDefault();
-          awardsScroller.scrollBy({ top: event.deltaY, behavior: "instant" });
-        }
-        return;
+    const sectionAt = (position) => position >= layout.footerTop ? 4
+      : position >= layout.favoritesTop ? 3
+      : position >= layout.projectsTop ? 2
+      : position >= layout.awardsTop ? 1 : 0;
+
+    const syncScroll = () => {
+      const y = window.scrollY;
+      const atEnd = y >= layout.scrollLimit - 1;
+      // During a shared viewport keep the section we came from, in either direction.
+      // Clamp to the visible sections so a fast fling can skip entire sections safely.
+      const firstVisible = sectionAt(y + 1);
+      const lastVisible = sectionAt(y + layout.viewportHeight - 1);
+      showBackdrop(atEnd ? 4 : Math.min(lastVisible, Math.max(firstVisible, backdropScene ?? firstVisible)));
+      const progress = Math.max(0, Math.min(1, (y - layout.heroTop) / layout.zoomDistance));
+      tvTravelRef.current = progress;
+      const settled = progress >= 0.995;
+      if (settled !== lastSettled) {
+        lastSettled = settled;
+        setIsTvSettled(settled);
       }
-
-      const wantsForward = event.deltaY > 0;
-      const wantsBackward = event.deltaY < 0;
-      if (!wantsForward && !wantsBackward) return;
-
-      event.preventDefault();
-
-      if (transitionAnimatingRef.current) return;
-
-      const lastPage = PAGE_COUNT - 1;
-      const lastPageTop = getPageTop(lastPage);
-      if (
-        wantsForward &&
-        (activePageRef.current >= lastPage || window.scrollY >= lastPageTop - 4)
-      ) {
-        activePageRef.current = lastPage;
-        setActiveNavIndex(getNavIndexForPage(lastPage));
-        return;
+      const readingPosition = y + layout.viewportHeight * 0.35;
+      const nav = atEnd ? 4 : sectionAt(readingPosition);
+      if (nav !== lastNav) {
+        lastNav = nav;
+        setActiveNavIndex(nav);
       }
-
-      const currentPage = getCurrentPage();
-      activePageRef.current = currentPage;
-
-      const wheelDirection = wantsForward ? 1 : -1;
-      const targetPage = Math.min(PAGE_COUNT - 1, Math.max(0, currentPage + wheelDirection));
-
-      if (targetPage === currentPage) {
-        return;
+      const project = Math.min(visibleProjects.length - 1, Math.max(0, Math.round((y - layout.projectsTop) / layout.projectStep)));
+      if (project !== lastProject) {
+        lastProject = project;
+        setActiveProjectIndex(project);
       }
-
-      triggerPage(targetPage);
+      const favorite = Math.min(favoriteGameModules.length - 1, Math.max(0, Math.round((y - layout.favoritesTop) / layout.favoriteStep)));
+      if (favorite !== lastFavorite) {
+        lastFavorite = favorite;
+        setActiveFavoriteIndex(favorite);
+      }
     };
 
-    window.__portfolioNavigateToPage = triggerPage;
-
-    window.addEventListener("wheel", onWheel, { passive: false });
+    // Measure only when geometry changes. Wheel/touch input stays on the native scroll path.
+    const measure = () => {
+      layout = {
+        heroTop: hero.offsetTop,
+        zoomDistance: tvZoomDistance(hero),
+        awardsTop: awards.offsetTop,
+        projectsTop: projectsSection.offsetTop,
+        favoritesTop: favorites.offsetTop,
+        footerTop: footer.offsetTop,
+        projectStep: Math.max(1, pinnedStride(projectsSection, visibleProjects.length)),
+        favoriteStep: Math.max(1, pinnedStride(favorites, favoriteGameModules.length)),
+        viewportHeight: window.innerHeight,
+        scrollLimit: document.documentElement.scrollHeight - window.innerHeight,
+      };
+      syncScroll();
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    for (const section of [hero, awards, projectsSection, favorites, footer]) observer.observe(section);
+    window.addEventListener("resize", measure);
+    window.addEventListener("scroll", syncScroll, { passive: true });
     return () => {
-      if (window.__portfolioNavigateToPage === triggerPage) {
-        delete window.__portfolioNavigateToPage;
-      }
-      window.removeEventListener("wheel", onWheel);
-      if (transitionTimerRef.current) {
-        window.clearTimeout(transitionTimerRef.current);
-        transitionTimerRef.current = null;
-      }
+      cancelAnimationFrame(fadeFrame);
+      observer.disconnect();
+      window.removeEventListener("resize", measure);
+      window.removeEventListener("scroll", syncScroll);
     };
-  }, [editorOpen, isActive]);
+  }, [isActive, visibleProjects.length]);
 
   const enterTvScene = () => {
-    if (transitionAnimatingRef.current || transitionProgressRef.current >= 1) return;
-
-    transitionAnimatingRef.current = true;
-    activePageRef.current = 1;
-    setActiveNavIndex(0);
-    setTransitionPhase("enter-tv");
-    transitionProgressRef.current = 1;
-    setTransitionProgress(1);
-    animateToScrollPosition(0);
-
-    if (transitionTimerRef.current) {
-      window.clearTimeout(transitionTimerRef.current);
-    }
-
-    transitionTimerRef.current = window.setTimeout(() => {
-      setTransitionPhase("idle");
-      transitionAnimatingRef.current = false;
-      transitionTimerRef.current = null;
-    }, 1500);
+    const hero = transitionRef.current;
+    scrollToPosition(hero.offsetTop + Math.ceil(tvZoomDistance(hero)));
   };
 
-  const navigateFromNav = (event, item) => {
-    const pageByHref = {
-      "#top": 0,
-      "#projects": FIRST_PROJECT_PAGE,
-      "#strengths": STRENGTHS_PAGE,
-      "#activities": ACTIVITIES_PAGE,
-      "#profile": PROFILE_PAGE,
-    };
-    const targetPage = pageByHref[item?.href];
+  const navigateFromNav = (hash) => {
+    const section = document.getElementById(hash.slice(1));
+    if (section) scrollToPosition(section.offsetTop);
+  };
 
-    if (typeof targetPage !== "number") return false;
+  const navigateToSection = (hash) => {
+    window.history.replaceState(null, "", `/${hash}`);
+    navigateFromNav(hash);
+  };
 
-    event.preventDefault();
-    window.__portfolioNavigateToPage?.(targetPage);
-    return true;
+  const openContactMessage = () => {
+    window.history.replaceState(null, "", "/#profile");
+    window.location.assign("/contact/");
   };
 
   const selectProject = (index) => {
     if (index < 0) {
-      window.__portfolioNavigateToPage?.(ACTIVITIES_PAGE);
-      return;
+      const awards = activitiesRef.current;
+      scrollToPosition(awards.offsetTop + Math.max(0, awards.offsetHeight - window.innerHeight));
+    } else if (index >= visibleProjects.length) {
+      navigateFromNav("#strengths");
+    } else {
+      scrollToItem(projectsRef.current, visibleProjects.length, index);
     }
+  };
 
-    if (index >= projects.length) {
-      activePageRef.current = STRENGTHS_PAGE;
-      setActiveFavoriteIndex(0);
-      setActiveNavIndex(getNavIndexForPage(STRENGTHS_PAGE));
-      animateToScrollPosition(strengthsRef.current?.offsetTop ?? 0);
-      return;
-    }
-
-    setActiveProjectIndex(index);
-    activePageRef.current = index + FIRST_PROJECT_PAGE;
-    setActiveNavIndex(getNavIndexForPage(activePageRef.current));
-    animateToScrollPosition((projectsRef.current?.offsetTop ?? 0) + index * window.innerHeight);
+  const handleProjectFilterChange = (index) => {
+    const immediate = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    dispatchProjectFilter({
+      type: immediate ? "reset" : "select",
+      index,
+      cardIndex: projectFilter.phase === "idle" ? activeProjectIndex : projectFilter.cardIndex,
+    });
+    scrollToPosition(projectsRef.current.offsetTop, true);
   };
 
   const selectFavorite = (index) => {
-    const targetIndex = Math.min(favoriteGameModules.length - 1, Math.max(0, index));
-    const targetPage = STRENGTHS_PAGE + targetIndex;
-    setActiveFavoriteIndex(targetIndex);
-    activePageRef.current = targetPage;
-    setActiveNavIndex(getNavIndexForPage(targetPage));
-    animateToScrollPosition(
-      (strengthsRef.current?.offsetTop ?? 0) + targetIndex * window.innerHeight,
-    );
-  };
-
-  const goToFavorites = () => {
-    window.history.replaceState(null, "", "/#strengths");
-    selectFavorite(0);
+    scrollToItem(strengthsRef.current, favoriteGameModules.length, index);
   };
 
   const openProjectDetails = (project, sourceElement) => {
@@ -1437,7 +1284,6 @@ function PortfolioApp({
 
     const rect = sourceElement?.getBoundingClientRect();
     const pixelColors = sampleProjectRouteColors(project, sourceElement);
-    transitionAnimatingRef.current = true;
     onOpenProject?.({
       slug: project.slug,
       image: project.slug === "balatro-shader" ? null : project.image,
@@ -1453,63 +1299,27 @@ function PortfolioApp({
 
   return (
     <main
-      className={`${navSettings.variant === "pixel" ? "usePixelNav" : "useClassicNav"}${isActive ? "" : " portfolioRouteHidden"}`}
+      className={`portfolioPage${isActive ? "" : " portfolioRouteHidden"}`}
       aria-hidden={!isActive}
     >
-      <div
-        className="portfolioPixelGooeyNav"
-        aria-label="像素粒子导航示例"
-        style={{
-          "--pixel-particle-1": navSettings.particleOne,
-          "--pixel-particle-2": navSettings.particleTwo,
-          "--pixel-particle-3": navSettings.particleThree,
-          "--pixel-particle-4": navSettings.particleFour,
-        }}
-      >
-        <PixelGooeyNav items={gooeyDemoItems} initialActiveIndex={0} activeIndex={activeNavIndex} particleCount={navSettings.particleCount} onNavigate={navigateFromNav} />
+      <div className="portfolioBackdrop" ref={backdropRef} aria-hidden="true">
+        <div className="portfolioContours__field" />
+        <FavoriteVideoBackground items={favoriteGameModules} activeIndex={activeFavoriteIndex}
+          isVisible={isActive && favoriteVideoVisible} />
       </div>
-      <div
-        className="portfolioGooeyNav"
-        aria-label="React Bits Gooey Nav 原始示例"
-        style={{
-          "--color-1": navSettings.particleOne,
-          "--color-2": navSettings.particleTwo,
-          "--color-3": navSettings.particleThree,
-          "--color-4": navSettings.particleFour,
-        }}
-      >
-        <GooeyNav
-          items={gooeyDemoItems}
-          particleCount={navSettings.particleCount}
-          particleDistances={[navSettings.particleOuterDistance, navSettings.particleInnerDistance]}
-          particleR={navSettings.radiusFactor}
-          initialActiveIndex={0}
-          animationTime={navSettings.animationTime}
-          timeVariance={navSettings.animationVariance}
-          colors={[1, 2, 3, 4, 2, 3, 1, 4]}
-          activeIndex={activeNavIndex}
-          onNavigate={navigateFromNav}
-        />
-      </div>
+      <PortfolioNavigation selectedIndex={activeNavIndex} hidden={editorOpen || !isActive}
+        onNavigate={navigateToSection} />
 
       <section
         ref={transitionRef}
-        className={`heroTvTransition${transitionProgress >= 1 ? " isTvSettled" : ""}${transitionPhase === "leave-tv" ? " isLeavingTv" : ""}${transitionPhase === "enter-tv" ? " isEnteringTv" : ""}${editorOpen ? " isRangePreview" : ""}`}
+        className={`heroTvTransition${isTvSettled ? " isTvSettled" : ""}${editorOpen ? " isRangePreview" : ""}`}
         id="top"
         style={{
-          "--scene-progress": transitionProgress,
-          "--tv-screen-left": `${screenSettings.slotLeft}%`,
-          "--tv-screen-top": `${screenSettings.slotTop}%`,
-          "--tv-screen-width": `${screenSettings.slotWidth}%`,
-          "--tv-screen-height": `${screenSettings.slotHeight}%`,
-          "--tv-frame-width": `${screenSettings.frameWidthVw}vw`,
-          "--tv-frame-height": `${screenSettings.frameHeightVh}vh`,
-          "--tv-frame-scale": screenSettings.frameScale,
           "--tv-frame-offset-x": `${screenSettings.frameOffsetX}px`,
           "--tv-frame-offset-y": `${screenSettings.frameOffsetY}px`,
-          "--tv-camera-scale": screenSettings.cameraScale,
-          "--tv-camera-origin-x": `${screenSettings.cameraOriginX}%`,
-          "--tv-camera-origin-y": `${screenSettings.cameraOriginY}%`,
+          "--tv-frame-width": `${screenSettings.frameWidthVw / defaultVisualSettings.screen.frameWidthVw * 100}vw`,
+          "--tv-frame-height": `${screenSettings.frameHeightVh}vh`,
+          "--tv-frame-scale": screenSettings.frameScale / defaultVisualSettings.screen.frameScale,
           "--hero-intro-size": `${heroSettings.introSize}px`,
           "--hero-welcome-size": `${heroSettings.welcomeSize}px`,
           "--hero-eyebrow-size": `${heroSettings.eyebrowSize}px`,
@@ -1519,17 +1329,28 @@ function PortfolioApp({
       >
         <div className="heroTvSticky">
           <div className="tvSceneLayer">
-            <div className="tvSceneArt" aria-hidden="true" />
-            <div className="tvSceneVignette" aria-hidden="true" />
-            <div className="tvScreenSlot" aria-label="电视机中的主页预览">
+            <ShaderTvScene
+              isSettled={isTvSettled}
+              travelRef={tvTravelRef}
+              screenSlotRef={tvScreenSlotRef}
+              zoom={screenSettings.cameraScale / defaultVisualSettings.screen.cameraScale}
+              aimX={(screenSettings.cameraOriginX - defaultVisualSettings.screen.cameraOriginX) / 100}
+              aimY={(screenSettings.cameraOriginY - defaultVisualSettings.screen.cameraOriginY) / 100}
+            />
+            <div ref={tvScreenSlotRef} className="tvScreenSlot" aria-label="电视机中的主页预览">
               <div className="tvScreenContent">
-                <div className="tvScreenFrame">
+                <div className="tvScreenFrame" inert={isTvSettled}>
                   <HeroVisual
                     terminalSettings={terminalSettings}
                     terminalGrid={terminalGrid}
                     asciiSettings={asciiSettings}
                     onExplore={enterTvScene}
                   />
+                </div>
+                <div className="tvCabinetReadout" aria-hidden={!isTvSettled}>
+                  <span>你好，我是</span>
+                  <strong>{asciiSettings.text}</strong>
+                  <span>欢迎来到我的主页。</span>
                 </div>
               </div>
               <div className="tvScreenGlass" aria-hidden="true" />
@@ -1565,14 +1386,14 @@ function PortfolioApp({
         </div>
       </section>
       <section ref={activitiesRef} className="activitySection pageSection" id="activities">
-        <AwardsShowcase projects={projects} onOpenProject={openProjectDetails} resetKey={activityEntryKey} />
+        <AwardsShowcase projects={projects} onOpenProject={openProjectDetails} />
       </section>
 
       <section
         ref={projectsRef}
         className="projectFanSection pageSection"
         id="projects"
-        style={{ "--project-count": projects.length }}
+        style={{ "--project-count": visibleProjects.length }}
       >
         <div className="projectFanSticky">
           <div className="projectFanHeading">
@@ -1580,31 +1401,32 @@ function PortfolioApp({
               <p>Selected Work</p>
               <h2>游戏项目</h2>
             </div>
-            <span>
-              {String(activeProjectIndex + 1).padStart(2, "0")} / {String(projects.length).padStart(2, "0")}
-            </span>
+            <div className="projectFilters" role="radiogroup" aria-label="项目类型筛选">
+              {PROJECT_FILTERS.map(({ value, label, items }, index) => (
+                <label key={value} className="projectFilter">
+                  <input type="radio" name="project-category" value={value}
+                    checked={index === projectFilter.selected} onChange={() => handleProjectFilterChange(index)}
+                    aria-label={`${label}，${items.length} 个项目`} />
+                  <span>{label}<sup>{items.length}</sup></span>
+                </label>
+              ))}
+            </div>
           </div>
           <ProjectFanStack
-            items={projects}
-            activeIndex={activeProjectIndex}
+            items={visibleProjects}
+            activeIndex={projectFilter.phase === "idle" ? activeProjectIndex : projectFilter.cardIndex}
+            filterPhase={projectFilter.phase}
+            onFilterPhaseComplete={(phase) => dispatchProjectFilter({ type: "finished", phase })}
             onChange={selectProject}
             onOpenProject={openProjectDetails}
             balatroSettings={balatroSettings}
           />
-          <button
-            type="button"
-            className="projectToFavoritesButton"
-            onClick={goToFavorites}
-            aria-label="点击查看我最爱的游戏"
-          >
-            <span>点击查看我最爱的游戏</span>
-            <ArrowUpRight size={22} aria-hidden="true" />
-          </button>
         </div>
       </section>
 
       <FavoriteTimeline
         sectionRef={strengthsRef}
+        isVisible={favoriteVideoVisible}
         items={favoriteGameModules}
         activeIndex={activeFavoriteIndex}
         onSelect={selectFavorite}
@@ -1646,56 +1468,11 @@ function PortfolioApp({
       </section>
       )}
 
-      <section ref={contactRef} className="aboutFinal pageSection" id="profile">
-        <div className="aboutFinalGrid">
-          <article className="aboutPixelPanel aboutIntroPanel">
-            <p className="aboutEyebrow"><span />ABOUT ME</p>
-            <h2>关于我</h2>
-            <p>
-              你好，我是王俊涛，也可以叫我羊哞哞。我是一名游戏策划与游戏程序开发者。
-              我喜欢从玩法推演出发，用 Unity、UE5 和 AI 工具快速完成原型、验证手感，并把想法真正做成可以玩的 Demo。
-            </p>
-          </article>
-
-          <article className="aboutPixelPanel aboutContactPanel">
-            <h3>求职意向 & 联系方式</h3>
-            <div className="aboutInfoRows">
-              <div><span>求职方向</span><strong>游戏策划 / 游戏程序</strong></div>
-              <div><span>专业背景</span><strong>软件工程</strong></div>
-              <div><span>联系邮箱</span><a href="mailto:3414884729@qq.com">3414884729@qq.com</a></div>
-              <div><span>联系电话</span><a href="tel:18359795479">18359795479</a></div>
-            </div>
-          </article>
-
-          <article className="aboutPixelPanel aboutToolPanel">
-            <h3>技能与工具集</h3>
-            <div className="aboutToolTags">
-              {[
-                "Unity",
-                "UE5",
-                "C# / C++",
-                "玩法原型",
-                "关卡白盒",
-                "3C 手感",
-                "Shader / VFX",
-                "AI Native",
-                "Cursor",
-                "ChatGPT / Gemini",
-              ].map((tool) => <span key={tool}>{tool}</span>)}
-            </div>
-          </article>
-
-          <article className="aboutPixelPanel aboutAwardsPanel" aria-label="我的奖项">
-            <div className="aboutAwardsBox">
-              {awards.map((award) => (
-                <div className="aboutAwardItem" key={award.name}>
-                  <strong>{award.result}</strong>
-                  <span>{award.name}</span>
-                </div>
-              ))}
-            </div>
-          </article>
-        </div>
+      <section ref={contactRef} className="pageSection" id="profile">
+        <ContactFooter
+          onOpenMessage={openContactMessage}
+          onBackToTop={() => navigateToSection("#top")}
+        />
       </section>
 
       {false && (
@@ -1769,10 +1546,10 @@ function FavoriteDetail({ favorite, onBack }) {
       </div>
 
       <header className="favoriteDetailHeader">
-        <a href="/#strengths" className="favoriteBackButton" onClick={onBack}>
-          <ArrowLeft size={18} />
+        <SakugaButton variant="secondary" size="sm" onClick={onBack}>
+          <ArrowLeft size={16} />
           返回最爱列表
-        </a>
+        </SakugaButton>
         <span>羊哞哞 / FAVORITE GAMES</span>
       </header>
 
@@ -1877,10 +1654,12 @@ function App() {
         target instanceof HTMLSelectElement ||
         target?.isContentEditable;
 
-      if (editorOpen || event.key !== "Tab" || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || isTyping) {
+      if (editorOpen || event.code !== "KeyE" || !event.altKey || !event.shiftKey || event.ctrlKey || event.metaKey || isTyping) {
         return;
       }
 
+      const footer = document.getElementById("profile");
+      if (footer?.offsetHeight && footer.getBoundingClientRect().top < window.innerHeight) return;
       event.preventDefault();
       setDraftVisualSettings(cloneSettings(savedVisualSettings));
       setEditorOpen(true);
@@ -1977,6 +1756,7 @@ function App() {
 
   return (
     <>
+      <SakugaToastHost />
       <PortfolioApp
         initialProjectIndex={returnProjectIndex}
         initialFavoriteIndex={returnFavoriteIndex}

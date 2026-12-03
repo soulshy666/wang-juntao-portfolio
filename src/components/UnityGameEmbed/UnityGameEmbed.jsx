@@ -1,5 +1,6 @@
-import { Maximize2, Play } from "lucide-react";
+import { Gamepad2, Play } from "lucide-react";
 import { useEffect, useState } from "react";
+import { SakugaButton } from "../SakugaUI/SakugaUI";
 import "./UnityGameEmbed.css";
 
 export default function UnityGameEmbed({ autoStart = false, active = true, compact = false }) {
@@ -23,7 +24,7 @@ export default function UnityGameEmbed({ autoStart = false, active = true, compa
         <span>Unity WebGL / 约 39 MB</span>
       </div>
 
-      <div className={`unityGameViewport${started ? " isStarted" : ""}`}>
+      <div className="unityGameViewport">
         {started ? (
           <iframe
             className="unityGameFrame"
@@ -35,29 +36,25 @@ export default function UnityGameEmbed({ autoStart = false, active = true, compa
         ) : (
           <div className="unityGameLaunch">
             <span className="unityGameLaunchIcon" aria-hidden="true">
-              <Play size={28} fill="currentColor" />
+              <Gamepad2 size={32} strokeWidth={2} />
             </span>
             <div>
               <strong>运行游戏原型</strong>
-              <p>点击后加载 WebGL 版本，推荐使用桌面浏览器。</p>
+              <p>推荐使用桌面浏览器游玩。</p>
             </div>
             {autoStart ? (
               <span className="unityGameAutoload" role="status">
                 <i aria-hidden="true" />
-                介绍展示完成后自动加载
+                即将自动加载
               </span>
             ) : (
-              <button type="button" onClick={() => setStarted(true)}>
+              <SakugaButton size="sm" onClick={() => setStarted(true)}>
                 <Play size={18} fill="currentColor" />
                 启动游戏
-              </button>
+              </SakugaButton>
             )}
           </div>
         )}
-
-        <div className="unityGameCorner" aria-hidden="true">
-          <Maximize2 size={18} />
-        </div>
       </div>
     </section>
   );

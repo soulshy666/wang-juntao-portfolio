@@ -1,0 +1,124 @@
+.contactFooter {
+  --cf-ink: var(--sk-ink, #1d1a4a);
+  --cf-paper: var(--genga-paper, #f3f1fc);
+  --cf-unit: min(2.18svh, 2.02vw);
+  --cf-stage-height: 69.7svh;
+  --cf-curve: calc(10.2 * var(--cf-unit));
+  position: relative;
+  isolation: isolate;
+  overflow: clip;
+  min-height: 100vh;
+  min-height: 100svh;
+  color: var(--cf-ink);
+}
+.contactFooter::before {
+  content: "";
+  position: absolute;
+  inset: var(--cf-stage-height) 0 0;
+  z-index: -1;
+  pointer-events: none;
+  background-color: var(--cf-paper);
+}
+.contactFooter__stage {
+  position: relative;
+  height: 69.7vh;
+  height: var(--cf-stage-height);
+  overflow: hidden;
+  color: var(--cf-paper);
+  border-radius: 0 0 var(--cf-curve) var(--cf-curve);
+  box-shadow: 0 var(--cf-curve) var(--cf-paper);
+}
+.contactFooter__lockup {
+  position: absolute;
+  left: 50.55%;
+  top: 32svh;
+  width: max-content;
+  transform: translate(-50%, -50%);
+}
+.contactFooter__lockup h2 {
+  margin: 0;
+  font: 400 calc(8.15 * var(--cf-unit))/0.75 "ContactCondensed", Impact, "Arial Narrow", sans-serif;
+  letter-spacing: calc(.2 * var(--cf-unit));
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: inherit;
+}
+.contactFooter__message { display: block; color: inherit; text-decoration: none; }
+.contactFooter__lockup > img {
+  position: absolute;
+  height: auto;
+  user-select: none;
+  pointer-events: none;
+}
+.contactFooter__email { top: calc(-3.5 * var(--cf-unit)); left: calc(7 * var(--cf-unit)); width: calc(4.5 * var(--cf-unit)); transform: rotate(15deg); }
+.contactFooter__addressPin { bottom: calc(-3 * var(--cf-unit)); right: calc(2 * var(--cf-unit)); width: calc(5 * var(--cf-unit)); transform: rotate(-5deg); }
+.contactFooter__qq { top: calc(-2 * var(--cf-unit)); right: calc(8 * var(--cf-unit)); width: calc(4 * var(--cf-unit)); transform: rotate(-15deg); }
+.contactFooter__wechat { bottom: calc(-3 * var(--cf-unit)); left: 0; width: calc(4 * var(--cf-unit)); transform: rotate(5deg); }
+.contactFooter__phone {
+  display: block;
+  position: absolute;
+  top: calc(100% - .05 * var(--cf-unit));
+  left: 50%;
+  width: calc(22.5 * var(--cf-unit));
+  overflow: visible;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+.contactFooter__receiver { pointer-events: all; cursor: grab; touch-action: none; user-select: none; }
+.contactFooter__receiver:active { cursor: grabbing; }
+.contactFooter__receiver:focus { outline: none; }
+.contactFooter__receiver:focus-visible image { filter: drop-shadow(0 0 4px var(--sk-soft)); }
+.contactFooter__message:focus-visible {
+  outline: 2px solid currentColor; outline-offset: 7px; border-radius: 3px;
+}
+.contactFooter__action {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 0;
+  overflow-x: clip;
+}
+.contactFooter__directory {
+  display: grid;
+  overflow-x: clip;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: start;
+  width: min(100%, 940px);
+  margin-inline: auto;
+  padding: clamp(54px, 9svh, 100px) 24px 32px;
+}
+.contactFooter__channel {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  min-width: 0;
+  gap: 16px;
+}
+.contactFooter__value {
+  color: var(--sk-ink);
+  font: 600 clamp(14px, 1.25vw, 19px)/1.4 system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+.contactFooter__copyStatus { color: var(--genga-muted); font-size: 13px; }
+.contactFooter__copyStatus:not([data-manual]) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+  overflow: hidden;
+}
+
+@media (max-width: 650px) {
+  .contactFooter { --cf-stage-height: 64svh; --cf-curve: 10vw; }
+  .contactFooter__lockup { left: 50%; top: 29svh; }
+  .contactFooter__phone { width: min(68vw, 27svh); }
+  .contactFooter__directory { grid-template-columns: 1fr; gap: 16px; width: min(100%, 430px); padding: 46px 18px 28px; }
+  .contactFooter__channel { grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 6px 12px; justify-items: start; }
+  .contactFooter__channel .skBtn { grid-column: 2; grid-row: 1; }
+  .contactFooter__value { grid-column: 1; grid-row: 1; }
+  .contactFooter__copyStatus[data-manual] { grid-column: 1 / -1; }
+}

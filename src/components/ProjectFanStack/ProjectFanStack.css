@@ -16,34 +16,43 @@
   position: relative;
   height: min(570px, 58vh);
   outline: none;
+}
+
+.projectFanDeck,
+.projectFanTurn {
+  position: absolute;
+  inset: 0;
   perspective: 1200px;
 }
 
 .projectFanStage:focus-visible {
-  outline: 2px solid rgba(196, 181, 253, 0.9);
+  outline: 2px solid #6252a5;
   outline-offset: 8px;
 }
 
 .projectFanCard {
   position: absolute;
-  left: calc(50% - min(325px, 24vw));
+  left: calc(50% - min(300px, 22vw));
   bottom: 22px;
   width: min(600px, 44vw);
   height: min(430px, 54vh);
   overflow: hidden;
-  border: 2px solid #090909;
-  border-radius: 16px;
-  background: #0b0710;
+  border: 3px solid #1d1a4a;
+  border-radius: 18px;
+  background: #141126;
   cursor: pointer;
   user-select: none;
   will-change: transform;
   box-shadow:
-    0 0 0 1px rgba(255, 255, 255, 0.06),
-    0 8px 8px rgba(0, 0, 0, 0.34);
+    6px 8px 0 #b8b3ff,
+    0 20px 38px rgba(29, 26, 74, 0.16);
 }
 
 .projectFanCard.isActive {
-  border-color: #090909;
+  border-color: #1d1a4a;
+  box-shadow:
+    8px 10px 0 #9f98ff,
+    0 26px 46px rgba(29, 26, 74, 0.22);
   cursor: grab;
 }
 
@@ -127,10 +136,13 @@
   text-wrap: balance;
 }
 
-.projectFanCardTop strong {
+.projectFanCardTop small {
   margin-left: auto;
   color: rgba(255, 255, 255, 0.9);
-  font-size: 14px;
+  font-size: 12px;
+  font-weight: 650;
+  white-space: nowrap;
+  text-shadow: 0 1px 3px #141126;
 }
 
 .projectFanCardCopy {
@@ -142,10 +154,18 @@
 }
 
 .projectFanCardCopy > p:first-child,
-.projectFanCardCopy > span {
+.projectFanCardIndex {
   margin: 0;
   color: rgba(245, 241, 255, 0.7);
   font-size: 13px;
+}
+
+.projectFanCardIndex {
+  color: #e0dce8;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.4;
+  text-shadow: 0 1px 3px #141126;
 }
 
 .projectFanCardCopy h3 {
@@ -174,103 +194,73 @@
   opacity: 1;
 }
 
-.projectFanMore {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 40px;
+.projectFanMoreWrap {
   margin-top: 14px;
-  padding: 0 17px;
-  border: 1px solid rgba(255, 255, 255, 0.48);
-  border-radius: 4px;
-  color: #fff;
-  background: rgba(5, 2, 7, 0.72);
-  font-size: 15px;
-  font-weight: 800;
-  line-height: 1;
-  text-decoration: none;
-  transition: color 180ms ease, background 180ms ease, border-color 180ms ease, transform 180ms ease;
-}
-
-.projectFanMore:hover,
-.projectFanMore:focus-visible {
-  color: #09050d;
-  background: #f8f5ff;
-  border-color: #f8f5ff;
-  transform: translateY(-1px);
 }
 
 .projectFanControls {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 10px;
-  min-height: 44px;
-}
-
-.projectFanControls > button {
-  display: grid;
-  width: 38px;
-  height: 38px;
-  padding: 0;
-  border: 0;
-  border-radius: 50%;
-  place-items: center;
-  color: #f8f5ff;
-  background: #120f17;
-  cursor: pointer;
-  transition: color 180ms ease, background 180ms ease, transform 180ms ease;
-}
-
-.projectFanControls > button:hover {
-  color: #09050d;
-  background: #f8f5ff;
-  transform: translateY(-1px);
+  gap: 14px;
+  min-height: 52px;
 }
 
 .projectFanDots {
   display: flex;
   align-items: center;
   gap: 9px;
-  padding: 0 8px;
+  padding: 8px 14px;
+  background: #ffffff;
+  border: 2.5px solid #1d1a4a;
+  border-radius: 999px;
+  box-shadow: 4px 5px 0 #cfcaff;
 }
 
 .projectFanDots button {
-  width: 8px;
-  height: 8px;
+  width: 9px;
+  height: 9px;
   padding: 0;
   border: 0;
   border-radius: 50%;
-  background: rgba(245, 241, 255, 0.24);
+  background: #cbc7e8;
   cursor: pointer;
   transition: width 240ms ease, background 240ms ease;
 }
 
 .projectFanDots button.isActive {
-  width: 26px;
+  width: 28px;
   border-radius: 999px;
-  background: #f8f5ff;
-}
-
-.projectFanGesture {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  margin-left: 8px;
-  color: rgba(245, 241, 255, 0.46);
-  font-size: 10px;
-  font-weight: 800;
+  background: #8b5cf6;
 }
 
 @media (max-width: 1280px) {
   .projectFanCard {
-    left: calc(50% - 285px);
-    width: 570px;
-    height: 390px;
+    left: calc(50% - min(285px, 38vw));
+    width: min(570px, 76vw);
+    height: min(390px, 50vh);
   }
 
   .projectFanStage {
-    height: 505px;
+    height: min(490px, 54vh);
+  }
+}
+
+@media (max-width: 768px) {
+  .projectFan {
+    width: calc(100vw - 24px);
+    transform: none;
+  }
+
+  .projectFanCard {
+    left: calc(50% - min(240px, 43vw));
+    width: min(480px, 86vw);
+    height: min(360px, 48vh);
+  }
+
+  .projectFanControls {
+    flex-wrap: wrap;
+    gap: 10px;
   }
 }
 
