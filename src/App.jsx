@@ -27,6 +27,7 @@ import PixelGooeyNav from "./components/PixelGooeyNav/PixelGooeyNav";
 import BorderGlow from "./components/BorderGlow/BorderGlow";
 import ProjectDetail from "./components/ProjectDetail/ProjectDetail";
 import ProjectFanStack from "./components/ProjectFanStack/ProjectFanStack";
+import { ProjectPackShelf } from "./components/ProjectFanStack/ProjectPacks";
 import { initialProjectFilter, projectFilterTransition } from "./components/ProjectFanStack/projectFilterTransition";
 import ProjectRouteTransition from "./components/ProjectRouteTransition/ProjectRouteTransition";
 import FavoriteTimeline, { FavoriteVideoBackground } from "./components/FavoriteTimeline/FavoriteTimeline";
@@ -1292,6 +1293,7 @@ function PortfolioApp({
   };
 
   const handleProjectFilterChange = (index) => {
+    if (projectFilter.phase !== "idle") return;
     const immediate = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     dispatchProjectFilter({
       type: immediate ? "reset" : "select",
@@ -1429,26 +1431,19 @@ function PortfolioApp({
               <p>Selected Work</p>
               <h2>游戏项目</h2>
             </div>
-            <div className="projectFilters" role="radiogroup" aria-label="项目类型筛选">
-              {PROJECT_FILTERS.map(({ value, label, items }, index) => (
-                <label key={value} className="projectFilter">
-                  <input type="radio" name="project-category" value={value}
-                    checked={index === projectFilter.selected} onChange={() => handleProjectFilterChange(index)}
-                    aria-label={`${label}，${items.length} 个项目`} />
-                  <span>{label}<sup>{items.length}</sup></span>
-                </label>
-              ))}
-            </div>
           </div>
           <ProjectFanStack
             items={visibleProjects}
             activeIndex={projectFilter.phase === "idle" ? activeProjectIndex : projectFilter.cardIndex}
             filterPhase={projectFilter.phase}
+            pack={PROJECT_FILTERS[projectFilter.selected]}
             onFilterPhaseComplete={(phase) => dispatchProjectFilter({ type: "finished", phase })}
             onChange={selectProject}
             onOpenProject={openProjectDetails}
             balatroSettings={balatroSettings}
           />
+          <ProjectPackShelf packs={PROJECT_FILTERS} selected={projectFilter.selected}
+            busy={projectFilter.phase !== "idle"} onSelect={handleProjectFilterChange} />
         </div>
       </section>
 

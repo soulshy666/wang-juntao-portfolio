@@ -2,10 +2,14 @@ import { motion, useInView, useReducedMotion } from "framer-motion";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import Balatro from "../Balatro/Balatro";
+import { PackOpening } from "./ProjectPacks";
 import { SakugaButton, SakugaTooltip } from "../SakugaUI/SakugaUI";
 import "./ProjectFanStack.css";
 
-const CARD_ACCENTS = ["#9eff63", "#62e3d1", "#ff6978"];
+const SUITS = [
+  { mark: "◆", ink: "#91501f" }, { mark: "♣", ink: "#265849" },
+  { mark: "♥", ink: "#a5364b" }, { mark: "♠", ink: "#3d477f" },
+];
 const LIFT_TRANSITION = { duration: 0.68, ease: [0.22, 1, 0.36, 1] };
 const SWITCH_TRANSITION = { type: "spring", stiffness: 280, damping: 28, mass: 0.9 };
 const GATHER_TRANSITION = { duration: 0.38, ease: [0.42, 0, 0.22, 1] };
@@ -15,6 +19,7 @@ const TURN_POSES = {
   idle: { rotateY: 0, scale: 1, transition: { duration: 0 } },
   gather: { rotateY: 0, scale: 0.96, transition: GATHER_TRANSITION },
   "flip-out": { rotateY: 90, scale: 0.96, transition: { duration: 0.22, ease: "easeIn" } },
+  "open-pack": { rotateY: 90, scale: 0.96, transition: { duration: 0 } },
   "flip-in": { rotateY: [-90, 0], scale: 0.96, transition: { duration: 0.25, ease: "easeOut" } },
   spread: { rotateY: 0, scale: 1, transition: { duration: SPREAD_DURATION + 4 * PAIR_DELAY, ease: "easeOut" } },
 };
@@ -39,7 +44,7 @@ function signedOffset(index, activeIndex, length) {
 }
 
 export default function ProjectFanStack({
-  items, activeIndex = 0, filterPhase = "idle", onFilterPhaseComplete, onChange, onOpenProject, balatroSettings,
+  items, activeIndex = 0, filterPhase = "idle", pack, onFilterPhaseComplete, onChange, onOpenProject, balatroSettings,
 }) {
   const reduceMotion = useReducedMotion();
   const fanRef = useRef(null);
@@ -85,8 +90,8 @@ export default function ProjectFanStack({
           index,
           distance,
           active: offset === 0,
-          x: offset * 224,
-          y: distance * 26,
+          x: `${offset * 65}%`,
+          y: distance * 15,
           rotateZ: offset * 13,
           rotateX: distance ? 7 : 0,
           scale: distance ? 0.9 : 1,
@@ -136,10 +141,14 @@ export default function ProjectFanStack({
           transition={interactive ? { duration: 0 } : LIFT_TRANSITION}
         >
           <motion.div className="projectFanTurn" initial={false} animate={filterPhase} variants={TURN_POSES}
-            onAnimationComplete={(phase) => { if (phase !== "idle") onFilterPhaseComplete?.(phase); }}>
+            onAnimationComplete={(phase) => {
+              if (phase !== "idle" && phase !== "open-pack") onFilterPhaseComplete?.(phase);
+            }}>
             {cardStates.map((card) => {
               const stackDepth = Math.min(card.distance, 4);
               const lastPair = card.distance === Math.floor(items.length / 2);
+              const suit = SUITS[card.index % SUITS.length];
+              const rank = String(card.index + 1).padStart(2, "0");
               const dragProps = card.active && !changingFilter
                 ? {
                     drag: "x",
@@ -157,13 +166,13 @@ export default function ProjectFanStack({
                   key={card.item.title}
                   className={`projectFanCard${card.active ? " isActive" : ""}`}
                   style={{
-                    "--project-accent": CARD_ACCENTS[card.index % CARD_ACCENTS.length],
+                    "--card-ink": suit.ink,
                     zIndex: card.zIndex,
                   }}
                   initial={false}
                   animate={{
-                    x: spread ? card.x : 0,
-                    y: spread ? (card.active ? -22 : card.y) : -22 + stackDepth * 5,
+                    x: spread ? card.x : "0%",
+                    y: spread ? (card.active ? -8 : card.y) : -8 + stackDepth * 4,
                     rotateZ: spread ? card.rotateZ : 0,
                     rotateX: spread ? card.rotateX : 0,
                     scale: spread ? card.scale : 0.96 - stackDepth * 0.006,
@@ -175,42 +184,47 @@ export default function ProjectFanStack({
                   {...dragProps}
                 >
                   <div className="projectFanDepth">
-                    {card.item.slug === "balatro-shader" ? (
-                      <div className="projectFanBalatro" aria-hidden="true">
-                        {balatroReady && <Balatro {...balatroProps} active={isInView} />}
-                      </div>
-                    ) : (
-                      <img
-                        src={card.item.image}
-                        alt={`${card.item.title}项目视觉`}
-                        draggable="false"
-                        loading="lazy"
-                        decoding="async"
-                        fetchPriority={card.active ? "high" : "low"}
-                      />
-                    )}
-                    <div className="projectFanShade" aria-hidden="true" />
-                    <div className="projectFanCardTop">
-                      {card.item.featuredBadge && <span>{card.item.featuredBadge}</span>}
-                      <small>{card.item.period}</small>
+                    <div className="projectCardIndex" aria-hidden="true">
+                      <b>{rank} <span>{suit.mark}</span></b><i /><span>{card.item.period}</span>
+                    </div>
+                    <div className="projectFanArt">
+                      {card.item.slug === "balatro-shader" ? (
+                        <div className="projectFanBalatro" aria-hidden="true">
+                          {balatroReady && <Balatro {...balatroProps} active={isInView} />}
+                        </div>
+                      ) : (
+                        <img
+                          src={card.item.image}
+                          alt=""
+                          draggable="false"
+                          loading="lazy"
+                          decoding="async"
+                          fetchPriority={card.active ? "high" : "low"}
+                        />
+                      )}
                     </div>
                     <div className="projectFanCardCopy">
                       <p>{card.item.meta}</p>
                       <h3>{card.item.title}</h3>
-                      <p className="projectFanDescription">{card.item.desc}</p>
-                      <div className="projectFanMoreWrap">
-                        <SakugaButton
-                          size="sm"
-                          onClick={(event) => {
-                            event.stopPropagation();
-                            if (!onOpenProject) return;
-                            onOpenProject(card.item, event.currentTarget.closest(".projectFanCard"));
-                          }}
-                          onPointerDown={(event) => event.stopPropagation()}
-                        >
-                          查看更多
-                        </SakugaButton>
-                      </div>
+                      <p className="projectFanDescription">{card.item.featuredBadge || card.item.desc}</p>
+                    </div>
+                    <div className="projectCardFoot">
+                      <span aria-hidden="true">{suit.mark}</span>
+                      {card.active && (
+                        <div className="projectFanMoreWrap">
+                          <SakugaButton
+                            size="sm"
+                            onClick={(event) => {
+                              event.stopPropagation();
+                              if (!onOpenProject) return;
+                              onOpenProject(card.item, event.currentTarget.closest(".projectFanCard"));
+                            }}
+                            onPointerDown={(event) => event.stopPropagation()}
+                          >
+                            查看项目
+                          </SakugaButton>
+                        </div>
+                      )}
                     </div>
                   </div>
                 </motion.article>
@@ -218,6 +232,7 @@ export default function ProjectFanStack({
             })}
           </motion.div>
         </motion.div>
+        {filterPhase === "open-pack" && <PackOpening pack={pack} onComplete={() => onFilterPhaseComplete("open-pack")} />}
       </div>
 
       <div className="projectFanControls">

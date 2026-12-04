@@ -1,277 +1,141 @@
 .projectFan {
-  --fan-card-width: min(460px, 76vw);
-  --fan-card-height: clamp(254px, 43vh, 330px);
+  --fan-card-height: clamp(246px, 42vh, 396px);
+  --fan-card-width: calc(var(--fan-card-height) * .72);
   position: relative;
-  z-index: 2;
   display: flex;
-  flex: 1;
-  min-height: 0;
-  width: min(1480px, calc(100vw - 96px));
-  margin: 0 auto;
+  flex: 1 0 auto;
+  width: 100%;
   flex-direction: column;
   justify-content: center;
-  padding-top: clamp(10px, 2vh, 30px);
-  transform: translateY(clamp(-56px, -6vh, -34px));
 }
-
 .projectFanStage {
   position: relative;
-  height: calc(var(--fan-card-height) + 68px);
-  outline: none;
+  height: calc(var(--fan-card-height) + clamp(50px, 8vh, 85px));
+  touch-action: pan-y;
 }
-
-.projectFanDeck,
-.projectFanTurn {
-  position: absolute;
-  inset: 0;
-  perspective: 1200px;
-}
-
-.projectFanStage:focus-visible {
-  outline: 2px solid #6252a5;
-  outline-offset: 8px;
-}
-
+.projectFanDeck, .projectFanTurn { position: absolute; inset: 0; perspective: 1200px; }
+.projectFanStage:focus-visible { outline: 2px dashed var(--surface-caption); outline-offset: -3px; }
 .projectFanCard {
   position: absolute;
   left: calc(50% - var(--fan-card-width) / 2);
-  bottom: 22px;
+  top: 13px;
   width: var(--fan-card-width);
   height: var(--fan-card-height);
+  padding: clamp(5px, .7vh, 8px);
   overflow: hidden;
-  border: 2px solid var(--sk-ink);
-  border-radius: 14px;
-  background: #141126;
+  color: var(--card-ink);
+  border: 1px solid #463a42;
+  border-radius: clamp(10px, 1.5vh, 17px);
+  background: #fcf4df;
+  box-shadow: 1px 2px 0 #776d68, 2px 4px 0 #d9cdb9, 0 9px 18px #241c3729;
   cursor: pointer;
   user-select: none;
-  will-change: transform;
-  box-shadow:
-    4px 5px 0 var(--sk-soft),
-    0 20px 38px rgba(29, 26, 74, 0.16);
 }
-
-.projectFanCard.isActive {
-  border-color: var(--sk-ink);
-  box-shadow:
-    5px 6px 0 var(--sk-soft),
-    0 26px 46px rgba(29, 26, 74, 0.22);
-  cursor: grab;
-}
-
-.projectFanCard.isActive:active {
-  cursor: grabbing;
-}
-
+.projectFanCard.isActive { cursor: grab; box-shadow: 1px 2px 0 #776d68, 2px 4px 0 #d9cdb9, 0 10px 22px #241c3735; }
+.projectFanCard.isActive:active { cursor: grabbing; }
 .projectFanDepth {
-  position: relative;
-  width: 100%;
-  height: 100%;
-  overflow: hidden;
-}
-
-.projectFanDepth img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  pointer-events: none;
-  transition: transform 700ms cubic-bezier(0.16, 1, 0.3, 1), filter 350ms ease;
-}
-
-.projectFanBalatro {
-  position: absolute;
-  inset: 0;
-  background:
-    radial-gradient(circle at 34% 42%, rgba(222, 68, 59, 0.62), transparent 34%),
-    radial-gradient(circle at 68% 58%, rgba(0, 107, 180, 0.72), transparent 38%),
-    #162325;
-  transition: transform 700ms cubic-bezier(0.16, 1, 0.3, 1), filter 350ms ease;
-}
-
-.projectFanBalatro canvas {
-  display: block;
-  width: 100% !important;
-  height: 100% !important;
-}
-
-.projectFanCard:not(.isActive) img,
-.projectFanCard:not(.isActive) .projectFanBalatro {
-  filter: saturate(0.64) brightness(0.64);
-  transform: scale(1.035);
-}
-
-.projectFanCard.isActive:hover img,
-.projectFanCard.isActive:hover .projectFanBalatro {
-  transform: scale(1.025);
-}
-
-.projectFanShade {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background: linear-gradient(180deg, rgba(5, 2, 7, 0.08) 18%, rgba(5, 2, 7, 0.18) 46%, rgba(5, 2, 7, 0.96) 100%);
-}
-
-.projectFanCardTop {
-  position: absolute;
-  top: 14px;
-  left: 14px;
-  right: 14px;
   display: flex;
+  flex-direction: column;
+  position: relative;
+  height: 100%;
+  padding: 0 clamp(6px, .9vh, 10px);
+  border: 1px solid color-mix(in srgb, var(--card-ink) 58%, transparent);
+  border-radius: 8px;
+  background: linear-gradient(133deg, #fffaf0, #f8efd9 76%, #f4e6c9);
+}
+.projectCardIndex, .projectCardFoot {
+  display: flex;
+  flex: none;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  gap: 7px;
 }
-
-.projectFanCardTop span {
-  max-width: min(360px, calc(100% - 56px));
-  padding: 6px 8px;
-  color: var(--portfolio-paper);
-  background: rgb(var(--portfolio-stage-rgb) / 92%);
-  border-inline-start: 2px solid var(--sk-soft);
-  font-size: 11px;
-  font-weight: 900;
-  line-height: 1.35;
-  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.7);
-  text-wrap: balance;
+.projectCardIndex { height: 11%; font: 700 clamp(9px, 1.4vh, 12px)/1 var(--portfolio-meta-font), monospace; }
+.projectCardIndex b { font: 700 clamp(16px, 2.6vh, 25px)/1 Georgia, serif; }
+.projectCardIndex b span { font-size: .76em; }
+.projectCardIndex i { flex: 1; height: 3px; border-block: 1px solid currentColor; opacity: .4; }
+.projectFanArt {
+  position: relative;
+  height: 48%;
+  flex: none;
+  isolation: isolate;
+  overflow: hidden;
+  border: 1px solid var(--card-ink);
+  border-radius: 3px;
+  background: #2b2738;
 }
-
-.projectFanCardTop small {
-  margin-left: auto;
-  color: rgba(255, 255, 255, 0.9);
-  font-size: 12px;
-  font-weight: 650;
-  white-space: nowrap;
-  text-shadow: 0 1px 3px #141126;
-}
-
+.projectFanArt img, .projectFanBalatro, .projectFanBalatro canvas { display: block; width: 100%; height: 100%; }
+.projectFanArt img { object-fit: cover; pointer-events: none; }
+.projectFanBalatro { background: radial-gradient(ellipse at 31% 45%, #d34c42, transparent 49%), linear-gradient(30deg,#253135,#236b96); }
 .projectFanCardCopy {
-  position: absolute;
-  inset: auto clamp(14px, 2vw, 20px) 16px;
-  color: #fff;
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  flex-direction: column;
+  justify-content: center;
+  gap: clamp(2px,.55vh,5px);
+  overflow: hidden;
+  color: #252034;
 }
-
-.projectFanCardCopy > p:first-child {
-  margin: 0;
-  color: rgba(245, 241, 255, 0.7);
-  font-size: 13px;
+.projectFanCardCopy p, .projectFanCardCopy h3 { margin: 0; }
+.projectFanCardCopy p:first-child {
+  color: var(--card-ink);
+  font: 650 clamp(9px, 1.3vh, 12px)/1.35 var(--portfolio-meta-font), sans-serif;
 }
-
 .projectFanCardCopy h3 {
-  margin: 6px 0;
-  color: #fff;
-  font-size: clamp(24px, 2.6vw, 34px);
+  font-size: clamp(17px, 2.8vh, 28px);
   line-height: 1.1;
-  letter-spacing: 0;
+  letter-spacing: -.035em;
 }
-
 .projectFanDescription {
   display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 3;
-  max-width: 60ch;
-  max-height: 0;
-  margin: 0;
   overflow: hidden;
-  color: rgba(245, 241, 255, 0.78);
-  font-size: 14px;
-  line-height: 1.55;
-  opacity: 0;
-  transition: max-height 420ms ease, margin-top 420ms ease, opacity 260ms ease;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  color: #635a61;
+  font-size: clamp(10px, 1.45vh, 13px);
+  line-height: 1.35;
 }
-
-.projectFanCard.isActive .projectFanDescription {
-  max-height: 4.65em;
-  margin-top: 8px;
-  opacity: 1;
-}
-
-.projectFanMoreWrap {
-  margin-top: 10px;
-}
-
+.projectCardFoot { min-height: 12%; border-top: 1px solid color-mix(in srgb, var(--card-ink) 38%, transparent); }
+.projectCardFoot > span { font: 20px/1 Georgia, serif; }
+.projectFanMoreWrap .skBtn::part(button) { padding: 4px 12px; font-size: 12px; box-shadow: 2px 2px 0 var(--sk-soft); }
 .projectFanControls {
   display: grid;
+  flex: none;
   grid-template-columns: repeat(4, max-content);
-  align-items: center;
   justify-content: center;
-  gap: 6px 14px;
-  min-height: 52px;
+  align-items: center;
+  gap: 3px 12px;
+  position: relative;
+  z-index: 3;
 }
-
 .projectFanPageNumber {
   grid-area: 2 / 2;
   justify-self: center;
   color: var(--surface-caption);
-  font-size: 14px;
-  font-weight: 700;
+  font: 700 12px/1.3 var(--portfolio-meta-font), monospace;
   font-variant-numeric: tabular-nums;
-  line-height: 1.4;
 }
-
-.projectFanDots {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  padding: 8px 14px;
-  background: var(--sk-card);
-  border: 2px solid var(--sk-ink);
-  border-radius: 999px;
-  box-shadow: 3px 4px 0 var(--sk-soft);
-}
-
+.projectFanDots { display: flex; align-items: center; gap: 2px; }
 .projectFanDots button {
-  width: 9px;
-  height: 9px;
-  padding: 0;
-  border: 0;
-  border-radius: 50%;
-  background: var(--sk-soft);
-  cursor: pointer;
-  transition: width 240ms ease, background 240ms ease;
+  display: grid; place-items: center; width: 15px; height: 26px; padding: 0; border: none;
+  cursor: pointer; background: transparent;
 }
-
-.projectFanDots button.isActive {
-  width: 28px;
-  border-radius: 999px;
-  background: var(--portfolio-accent);
-}
-
-@media (max-width: 768px) {
-  .projectFan {
-    --fan-card-height: clamp(284px, 42vh, 308px);
-    width: calc(100vw - 24px);
-    transform: none;
-  }
-
-  .projectFanControls {
-    column-gap: 10px;
-  }
-}
-
-@media (max-width: 480px), (max-height: 620px) {
-  .projectFanDescription { -webkit-line-clamp: 2; }
-  .projectFanCard.isActive .projectFanDescription { max-height: 3.1em; }
-}
-
+.projectFanDots button::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--surface-caption); opacity: .44; }
+.projectFanDots button.isActive::before { width: 13px; border-radius: 8px; background: var(--surface-heading); opacity: 1; }
 @media (max-width: 600px) {
-  .projectFanControls {
-    grid-template-columns: repeat(3, auto);
-  }
-
-  .projectFanDots {
-    grid-area: 2 / 1 / 3 / -1;
-    justify-self: center;
-  }
-
-  .projectFanPageNumber { grid-area: 3 / 1 / 4 / -1; }
+  .projectFan { --fan-card-height: clamp(230px, min(37svh, 89vw), 340px); }
+  .projectFanControls { gap: 2px 8px; }
+  .projectFanDots { gap: 0; }
+  .projectFanDots button { width: 10px; }
+  .projectFanDots button.isActive::before { width: 9px; }
 }
-
-@media (prefers-reduced-motion: reduce) {
-  .projectFanDepth img,
-  .projectFanBalatro,
-  .projectFanDescription,
-  .projectFanControls button,
-  .projectFanMore {
-    transition-duration: 0.01ms;
-  }
+@media (max-width: 390px) {
+  .projectFanControls { column-gap: 5px; }
+  .projectFanControls .skBtn svg { display: none; }
+}
+@media (min-width: 600px) and (max-height: 550px) {
+  .projectFan { --fan-card-height: clamp(177px, 46svh, 235px); }
+  .projectFanStage { height: calc(var(--fan-card-height) + 24px); }
+  .projectFanDescription { -webkit-line-clamp: 1; }
 }
