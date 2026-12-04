@@ -1,0 +1,136 @@
+/* Portfolio adaptation of React Bits StaggeredMenu (JS-CSS). */
+.portfolioMenu {
+  --menu-paper: var(--portfolio-paper, #f5f1e9);
+  --menu-ink: #282139;
+  --menu-accent: #7049bb;
+  --menu-width: clamp(350px, 38vw, 460px);
+  --menu-right: max(var(--portfolio-gutter, clamp(18px, 4.2vw, 76px)), env(safe-area-inset-right));
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  overflow: clip;
+  pointer-events: none;
+  isolation: isolate;
+  color: var(--menu-ink);
+}
+
+.portfolioMenu__toggle {
+  position: absolute;
+  z-index: 2;
+  top: max(clamp(12px, 2vw, 30px), env(safe-area-inset-top));
+  right: var(--menu-right);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 0 17px;
+  border: 1px solid var(--menu-ink);
+  border-radius: 999px;
+  background: var(--menu-paper);
+  color: var(--menu-ink);
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.25;
+  cursor: pointer;
+  pointer-events: auto;
+  touch-action: manipulation;
+}
+
+.portfolioMenu__words {
+  height: 1.4em;
+  overflow: hidden;
+}
+.portfolioMenu__words > span { display: block; transition: transform .45s cubic-bezier(.22, 1, .36, 1); }
+.portfolioMenu__words b { display: block; line-height: 1.4; font-weight: inherit; }
+.portfolioMenu[data-open="true"] .portfolioMenu__words > span { transform: translateY(-50%); }
+.portfolioMenu__plus {
+  position: relative;
+  display: block;
+  width: 15px;
+  height: 15px;
+  transition: transform .6s cubic-bezier(.22, 1, .36, 1);
+}
+.portfolioMenu__plus::before, .portfolioMenu__plus::after {
+  position: absolute;
+  content: "";
+  inset: 50% 0 auto;
+  height: 2px;
+  background: currentColor;
+  transform: translateY(-50%);
+}
+.portfolioMenu__plus::after { transform: translateY(-50%) rotate(90deg); }
+.portfolioMenu[data-open="true"] .portfolioMenu__plus { transform: rotate(225deg); }
+.portfolioMenu__toggle:hover, .portfolioMenu__panel a:hover { color: var(--menu-accent); }
+.portfolioMenu__toggle:focus-visible { outline: 3px solid var(--menu-accent); outline-offset: 3px; }
+
+.portfolioMenu__backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgb(31 21 45 / 17%);
+  opacity: 0;
+  transition: opacity .32s ease;
+}
+.portfolioMenu[data-open="true"] .portfolioMenu__backdrop { opacity: 1; pointer-events: auto; }
+.portfolioMenu__sheets { position: absolute; inset: 0; visibility: hidden; pointer-events: none; }
+.portfolioMenu__layer, .portfolioMenu__panel {
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: var(--menu-width);
+}
+.portfolioMenu__layer { background: #b8a1df; }
+.portfolioMenu__layer + .portfolioMenu__layer { background: var(--menu-accent); }
+.portfolioMenu__panel {
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: max(96px, 15dvh, calc(82px + env(safe-area-inset-top))) clamp(28px, 3.5vw, 56px) max(24px, env(safe-area-inset-bottom));
+  background: var(--menu-paper);
+  border-left: 1px solid rgb(40 33 57 / 13%);
+}
+.portfolioMenu[data-open="true"] .portfolioMenu__panel { pointer-events: auto; }
+.portfolioMenu__panel ul {
+  display: grid;
+  gap: clamp(6px, 1.6vh, 18px);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.portfolioMenu__panel li { overflow: clip; }
+.portfolioMenu__panel a {
+  display: inline-flex;
+  align-items: flex-start;
+  gap: 8px;
+  color: var(--menu-ink);
+  text-decoration: none;
+  padding: 0 .09em .05em;
+  font-family: "Microsoft YaHei", "PingFang SC", system-ui, sans-serif;
+  font-size: clamp(43px, 4.2vw, 65px);
+  font-weight: 800;
+  line-height: 1.19;
+  letter-spacing: -.035em;
+  transition: color .18s;
+}
+.portfolioMenu__label { display: block; }
+.portfolioMenu__number {
+  margin-top: .38em;
+  color: var(--menu-accent);
+  font: 600 13px/1.2 ui-monospace, Consolas, monospace;
+  letter-spacing: 0;
+}
+.portfolioMenu__panel a[aria-current] { color: var(--menu-accent); }
+.portfolioMenu__panel a:focus-visible { outline: 2px solid var(--menu-accent); outline-offset: -2px; }
+
+@media (max-width: 1024px) {
+  .portfolioMenu { --menu-width: 100%; }
+  .portfolioMenu__panel { border-left: 0; }
+  .portfolioMenu__panel a { font-size: clamp(46px, 10vw, 76px); }
+}
+@media (max-height: 520px) {
+  .portfolioMenu__panel { padding-top: max(65px, calc(54px + env(safe-area-inset-top))); }
+  .portfolioMenu__panel ul { gap: 2px; }
+  .portfolioMenu__panel a { font-size: 35px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .portfolioMenu *, .portfolioMenu *::after { transition: none; }
+}

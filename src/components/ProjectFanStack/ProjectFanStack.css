@@ -1,4 +1,6 @@
 .projectFan {
+  --fan-card-width: min(460px, 76vw);
+  --fan-card-height: clamp(254px, 43vh, 330px);
   position: relative;
   z-index: 2;
   display: flex;
@@ -14,7 +16,7 @@
 
 .projectFanStage {
   position: relative;
-  height: min(570px, 58vh);
+  height: calc(var(--fan-card-height) + 68px);
   outline: none;
 }
 
@@ -32,26 +34,26 @@
 
 .projectFanCard {
   position: absolute;
-  left: calc(50% - min(300px, 22vw));
+  left: calc(50% - var(--fan-card-width) / 2);
   bottom: 22px;
-  width: min(600px, 44vw);
-  height: min(430px, 54vh);
+  width: var(--fan-card-width);
+  height: var(--fan-card-height);
   overflow: hidden;
-  border: 3px solid #1d1a4a;
-  border-radius: 18px;
+  border: 2px solid var(--sk-ink);
+  border-radius: 14px;
   background: #141126;
   cursor: pointer;
   user-select: none;
   will-change: transform;
   box-shadow:
-    6px 8px 0 #b8b3ff,
+    4px 5px 0 var(--sk-soft),
     0 20px 38px rgba(29, 26, 74, 0.16);
 }
 
 .projectFanCard.isActive {
-  border-color: #1d1a4a;
+  border-color: var(--sk-ink);
   box-shadow:
-    8px 10px 0 #9f98ff,
+    5px 6px 0 var(--sk-soft),
     0 26px 46px rgba(29, 26, 74, 0.22);
   cursor: grab;
 }
@@ -111,24 +113,21 @@
 
 .projectFanCardTop {
   position: absolute;
-  top: 18px;
-  left: 18px;
-  right: 18px;
+  top: 14px;
+  left: 14px;
+  right: 14px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 20px;
+  gap: 10px;
 }
 
 .projectFanCardTop span {
   max-width: min(360px, calc(100% - 56px));
-  padding: 9px 11px;
-  color: #f5f1ff;
-  background: rgba(18, 8, 31, 0.92);
-  border: 1px solid rgba(216, 180, 254, 0.78);
-  box-shadow:
-    3px 3px 0 rgba(76, 29, 149, 0.72),
-    0 0 18px rgba(124, 58, 237, 0.32);
+  padding: 6px 8px;
+  color: var(--portfolio-paper);
+  background: rgb(var(--portfolio-stage-rgb) / 92%);
+  border-inline-start: 2px solid var(--sk-soft);
   font-size: 11px;
   font-weight: 900;
   line-height: 1.35;
@@ -147,63 +146,66 @@
 
 .projectFanCardCopy {
   position: absolute;
-  left: 26px;
-  right: 26px;
-  bottom: 24px;
+  inset: auto clamp(14px, 2vw, 20px) 16px;
   color: #fff;
 }
 
-.projectFanCardCopy > p:first-child,
-.projectFanCardIndex {
+.projectFanCardCopy > p:first-child {
   margin: 0;
   color: rgba(245, 241, 255, 0.7);
   font-size: 13px;
 }
 
-.projectFanCardIndex {
-  color: #e0dce8;
-  font-weight: 650;
-  font-variant-numeric: tabular-nums;
-  line-height: 1.4;
-  text-shadow: 0 1px 3px #141126;
-}
-
 .projectFanCardCopy h3 {
-  margin: 8px 0 9px;
+  margin: 6px 0;
   color: #fff;
-  font-size: clamp(30px, 3vw, 44px);
-  line-height: 1;
+  font-size: clamp(24px, 2.6vw, 34px);
+  line-height: 1.1;
   letter-spacing: 0;
 }
 
 .projectFanDescription {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
   max-width: 60ch;
   max-height: 0;
   margin: 0;
   overflow: hidden;
   color: rgba(245, 241, 255, 0.78);
   font-size: 14px;
-  line-height: 1.65;
+  line-height: 1.55;
   opacity: 0;
   transition: max-height 420ms ease, margin-top 420ms ease, opacity 260ms ease;
 }
 
 .projectFanCard.isActive .projectFanDescription {
-  max-height: 76px;
-  margin-top: 11px;
+  max-height: 4.65em;
+  margin-top: 8px;
   opacity: 1;
 }
 
 .projectFanMoreWrap {
-  margin-top: 14px;
+  margin-top: 10px;
 }
 
 .projectFanControls {
-  display: flex;
+  display: grid;
+  grid-template-columns: repeat(4, max-content);
   align-items: center;
   justify-content: center;
-  gap: 14px;
+  gap: 6px 14px;
   min-height: 52px;
+}
+
+.projectFanPageNumber {
+  grid-area: 2 / 2;
+  justify-self: center;
+  color: var(--surface-caption);
+  font-size: 14px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.4;
 }
 
 .projectFanDots {
@@ -211,10 +213,10 @@
   align-items: center;
   gap: 9px;
   padding: 8px 14px;
-  background: #ffffff;
-  border: 2.5px solid #1d1a4a;
+  background: var(--sk-card);
+  border: 2px solid var(--sk-ink);
   border-radius: 999px;
-  box-shadow: 4px 5px 0 #cfcaff;
+  box-shadow: 3px 4px 0 var(--sk-soft);
 }
 
 .projectFanDots button {
@@ -223,7 +225,7 @@
   padding: 0;
   border: 0;
   border-radius: 50%;
-  background: #cbc7e8;
+  background: var(--sk-soft);
   cursor: pointer;
   transition: width 240ms ease, background 240ms ease;
 }
@@ -231,37 +233,37 @@
 .projectFanDots button.isActive {
   width: 28px;
   border-radius: 999px;
-  background: #8b5cf6;
-}
-
-@media (max-width: 1280px) {
-  .projectFanCard {
-    left: calc(50% - min(285px, 38vw));
-    width: min(570px, 76vw);
-    height: min(390px, 50vh);
-  }
-
-  .projectFanStage {
-    height: min(490px, 54vh);
-  }
+  background: var(--portfolio-accent);
 }
 
 @media (max-width: 768px) {
   .projectFan {
+    --fan-card-height: clamp(284px, 42vh, 308px);
     width: calc(100vw - 24px);
     transform: none;
   }
 
-  .projectFanCard {
-    left: calc(50% - min(240px, 43vw));
-    width: min(480px, 86vw);
-    height: min(360px, 48vh);
+  .projectFanControls {
+    column-gap: 10px;
+  }
+}
+
+@media (max-width: 480px), (max-height: 620px) {
+  .projectFanDescription { -webkit-line-clamp: 2; }
+  .projectFanCard.isActive .projectFanDescription { max-height: 3.1em; }
+}
+
+@media (max-width: 600px) {
+  .projectFanControls {
+    grid-template-columns: repeat(3, auto);
   }
 
-  .projectFanControls {
-    flex-wrap: wrap;
-    gap: 10px;
+  .projectFanDots {
+    grid-area: 2 / 1 / 3 / -1;
+    justify-self: center;
   }
+
+  .projectFanPageNumber { grid-area: 3 / 1 / 4 / -1; }
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -21,7 +21,7 @@
 }
 
 .jiejoeAwardsRoot {
-  --award-rule: color-mix(in srgb, var(--surface-heading) 66%, transparent);
+  --award-rule: color-mix(in srgb, var(--surface-heading) 36%, transparent);
   width: 100%;
   padding-top: calc(5.2 * var(--jj-unit));
   padding-bottom: calc(4 * var(--jj-unit));
@@ -55,16 +55,36 @@
   column-gap: clamp(12px, 2.4vw, 44px);
   position: relative;
   align-items: center;
-  --scale_nums: 1;
   box-sizing: border-box;
-  width: 90%;
-  min-height: calc(var(--scale_nums) * 15 * var(--jj-unit));
-  padding: clamp(20px, 2vw, 38px) 5%;
+  width: var(--portfolio-content-width);
+  min-height: clamp(112px, 17.5svh, 174px);
+  padding: clamp(18px, 2vw, 36px) clamp(6px, 1.4vw, 24px);
   border-top: 1px solid var(--award-rule);
   cursor: pointer;
   z-index: 0;
   color: var(--award-ink);
   text-decoration: none;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.jiejoeAwardsRoot .home_videos_video[data-entered] {
+  opacity: 1;
+  pointer-events: auto;
+  animation: awardRowEnter 720ms cubic-bezier(.28, .68, .24, 1);
+}
+
+@keyframes awardRowEnter {
+  from {
+    opacity: 0;
+    transform: translateX(calc(-1 * clamp(80px, 17vw, 270px)));
+    pointer-events: none;
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+    pointer-events: auto;
+  }
 }
 
 .jiejoeAwardsRoot .home_videos_video:last-of-type {
@@ -86,12 +106,12 @@
 
 .jiejoeAwardsRoot .home_videos p.hvv_nums {
   font-family: "JiejoeEng", Impact, "Arial Black", sans-serif;
-  font-size: calc(var(--scale_nums) * 6 * var(--jj-unit));
+  font-size: clamp(38px, 4.8vw, 86px);
   font-weight: 400;
   line-height: normal;
   color: var(--award-number);
   -webkit-text-stroke: max(1px, calc(0.1 * var(--jj-unit))) var(--award-stroke);
-  letter-spacing: calc(var(--scale_nums) * 0.2 * var(--jj-unit));
+  letter-spacing: -.015em;
   transition:
     -webkit-text-stroke 0.4s ease,
     color 0.4s ease;
@@ -111,35 +131,29 @@
 
 .jiejoeAwardsRoot .hvv_title {
   font-family: "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
-  font-size: clamp(20px, 2.5vw, 46px);
+  font-size: clamp(19px, 2vw, 38px);
   font-weight: 750;
   line-height: 1.3;
+  letter-spacing: -.035em;
   text-wrap: balance;
   overflow-wrap: anywhere;
 }
 
 .jiejoeAwardsRoot .hvv_subtitle {
-  font: 500 clamp(13px, 1.15vw, 20px) / 1.4 system-ui, sans-serif;
+  font: 500 clamp(11px, .85vw, 15px) / 1.4 var(--portfolio-meta-font);
   color: var(--award-secondary);
   transition: color 0.4s ease;
   letter-spacing: .035em;
 }
 
 .jiejoeAwardsRoot .hvv_time {
-  font-family:
-    "Source Han Sans SC",
-    "Noto Sans SC",
-    "思源黑体",
-    "阿里巴巴普惠体-R",
-    "Microsoft YaHei",
-    "PingFang SC",
-    sans-serif;
-  font-size: clamp(12px, 1vw, 18px);
+  font-family: var(--portfolio-meta-font);
+  font-size: clamp(11px, .85vw, 15px);
   font-weight: 400;
   color: var(--award-secondary);
   transition: color 0.4s ease;
   z-index: 1;
-  letter-spacing: calc(var(--scale_nums) * 0.15 * var(--jj-unit));
+  letter-spacing: .055em;
 }
 
 @media (hover: hover) {
@@ -147,22 +161,26 @@
     --award-inset: 0%;
     --award-ink: var(--portfolio-stage, #1d1a4a);
     --award-secondary: var(--genga-muted);
-    --award-number: #db3983;
+    --award-number: var(--portfolio-accent);
     --award-stroke: transparent;
   }
 }
 
 .jiejoeAwardsRoot .home_videos_video:focus-visible {
+  opacity: 1;
+  pointer-events: auto;
+  animation: none;
   --award-inset: 0%;
   --award-ink: var(--portfolio-stage, #1d1a4a);
   --award-secondary: var(--genga-muted);
-  --award-number: #db3983;
+  --award-number: var(--portfolio-accent);
   --award-stroke: transparent;
   outline: 2px solid var(--sk-soft);
   outline-offset: 2px;
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .jiejoeAwardsRoot .home_videos_video[data-entered] { animation: none; }
   .jiejoeAwardsRoot .home_videos_video::after,
   .jiejoeAwardsRoot .hvv_information,
   .jiejoeAwardsRoot .home_videos p.hvv_nums,
@@ -188,9 +206,9 @@
   width: calc(32 * var(--jj-unit));
   height: calc(20 * var(--jj-unit));
   background-color: var(--genga-paper);
-  border: 3px solid var(--genga-ink);
-  border-radius: calc(1 * var(--jj-unit));
-  box-shadow: 8px 10px 0 var(--sk-soft);
+  border: 2px solid #282139;
+  border-radius: 12px;
+  box-shadow: 5px 6px 0 #cbbcdf;
   overflow: hidden;
   transform: scale(0) rotate(30deg);
   pointer-events: none;
@@ -213,7 +231,7 @@
   .jiejoeAwardsRoot .home_videos_video {
     grid-template-columns: auto minmax(0, 1fr);
     row-gap: 6px;
-    padding-inline: 2%;
+    padding-inline: 0;
   }
 
   .jiejoeAwardsRoot .hvv_information {
@@ -228,18 +246,5 @@
     grid-area: 2 / 1;
     align-self: start;
     letter-spacing: 0;
-  }
-}
-
-@media screen and (max-aspect-ratio: 7 / 10) {
-  .jiejoeAwardsRoot .home_videos_video {
-    --scale_nums: 0.8;
-  }
-
-}
-
-@media screen and (max-aspect-ratio: 9 / 20) {
-  .jiejoeAwardsRoot .home_videos_video {
-    --scale_nums: 0.6;
   }
 }

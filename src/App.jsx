@@ -19,7 +19,7 @@ import {
   UserRound,
   Wand2,
 } from "lucide-react";
-import { useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState } from "react";
 import ASCIIText from "./components/ASCIIText";
 import FaultyTerminal from "./components/FaultyTerminal";
 import GooeyNav from "./components/GooeyNav/GooeyNav";
@@ -33,6 +33,7 @@ import FavoriteTimeline, { FavoriteVideoBackground } from "./components/Favorite
 import VisualEditor from "./components/VisualEditor";
 
 import AwardsShowcase from "./components/AwardsShowcase/AwardsShowcase";
+import Internships from "./components/Internships/Internships";
 import ContactFooter from "./components/ContactFooter/ContactFooter";
 import PortfolioNavigation from "./components/SakugaUI/PortfolioNavigation";
 import ShaderTvScene from "./components/ShaderTvScene/ShaderTvScene";
@@ -1025,6 +1026,8 @@ const navItems = [
   { label: "联系", href: "#contact", icon: Mail },
 ];
 
+const sectionIndex = { home: 0, awards: 1, internships: 2, projects: 3, favorites: 4, contact: 5 };
+
 function PortfolioApp({
   initialProjectIndex = 0,
   initialFavoriteIndex = 0,
@@ -1045,8 +1048,8 @@ function PortfolioApp({
   const [activeFavoriteIndex, setActiveFavoriteIndex] = useState(0);
   const [favoriteVideoVisible, setFavoriteVideoVisible] = useState(false);
   const [activeNavIndex, setActiveNavIndex] = useState(0);
+  const heroRef = useRef(null);
   const tvScreenSlotRef = useRef(null);
-  const transitionRef = useRef(null);
   const tvTravelRef = useRef(0);
   const backdropRef = useRef(null);
   const restoredRef = useRef(false);
@@ -1054,12 +1057,19 @@ function PortfolioApp({
   const projectsRef = useRef(null);
   const strengthsRef = useRef(null);
   const activitiesRef = useRef(null);
+  const internshipsRef = useRef(null);
+  const awardsRevealed = useRef(false);
+  const syncScrollRef = useRef(null);
+  const handleAwardsReveal = useCallback((visible) => {
+    if (awardsRevealed.current === visible) return;
+    awardsRevealed.current = visible;
+    syncScrollRef.current?.();
+  }, []);
   const contactRef = useRef(null);
   const terminalSettings = visualSettings.terminal;
   const asciiSettings = visualSettings.ascii;
   const screenSettings = visualSettings.screen;
   const heroSettings = visualSettings.hero;
-  const navSettings = visualSettings.nav;
   const glowSettings = visualSettings.glow;
   const balatroSettings = visualSettings.balatro;
   const glowProps = {
@@ -1096,7 +1106,7 @@ function PortfolioApp({
       if (returnToProjects) window.history.replaceState(null, "", "/#projects");
     } else if (hash === "#strengths") {
       scrollToItem(strengthsRef.current, favoriteGameModules.length, initialFavoriteIndex, true);
-    } else if (hash === "#profile" || hash === "#activities") {
+    } else if (hash === "#profile" || hash === "#activities" || hash === "#internships") {
       scrollToPosition(document.getElementById(hash.slice(1)).offsetTop, true);
     }
     restoredRef.current = true;
@@ -1104,8 +1114,9 @@ function PortfolioApp({
 
   useLayoutEffect(() => {
     if (!isActive) return;
-    const hero = transitionRef.current;
+    const hero = heroRef.current;
     const awards = activitiesRef.current;
+    const internships = internshipsRef.current;
     const projectsSection = projectsRef.current;
     const favorites = strengthsRef.current;
     const footer = contactRef.current;
@@ -1113,10 +1124,10 @@ function PortfolioApp({
     const backdrop = backdropRef.current;
     const page = backdrop.parentElement;
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const fadeDuration = 760;
     let backdropScene, fadeFrame;
     let lastSettled, lastNav, lastProject, lastFavorite;
     let lastDepth, lastVideoOpacity, lastTone, lastVideoVisible;
+    let lastInternshipProgress;
 
     const paintBackdrop = (depth, videoOpacity) => {
       if (depth !== lastDepth) {
@@ -1143,10 +1154,14 @@ function PortfolioApp({
     const showBackdrop = (scene) => {
       if (scene === backdropScene) return;
       const firstPaint = backdropScene === undefined;
+      const enteringAwards = backdropScene === sectionIndex.home && scene === sectionIndex.awards;
+      const fadeDuration = enteringAwards ? 480 : 760;
       backdropScene = scene;
+      // Retain the CRT's paper color under the fade into the awards.
+      if (scene !== sectionIndex.awards) backdrop.toggleAttribute("data-tv-paper", scene === sectionIndex.home);
       cancelAnimationFrame(fadeFrame);
-      const depth = scene === 0 || scene === 2 ? 0 : 1;
-      const video = scene === 3 ? 1 : 0;
+      const depth = scene === sectionIndex.awards || scene >= sectionIndex.favorites ? 1 : 0;
+      const video = scene === sectionIndex.favorites ? 1 : 0;
       if (firstPaint || reducedMotion.matches) {
         paintBackdrop(depth, video);
         return;
@@ -1160,26 +1175,34 @@ function PortfolioApp({
           paintBackdrop(depth, video);
           return;
         }
-        const eased = t * t * (3 - 2 * t);
+        const eased = enteringAwards ? 1 - (1 - t) ** 2 : t * t * (3 - 2 * t);
         paintBackdrop(startDepth + (depth - startDepth) * eased, startVideo + (video - startVideo) * eased);
         fadeFrame = requestAnimationFrame(fade);
       };
       fadeFrame = requestAnimationFrame(fade);
     };
 
-    const sectionAt = (position) => position >= layout.footerTop ? 4
-      : position >= layout.favoritesTop ? 3
-      : position >= layout.projectsTop ? 2
-      : position >= layout.awardsTop ? 1 : 0;
+    const sectionAt = (position) => position >= layout.footerTop ? sectionIndex.contact
+      : position >= layout.favoritesTop ? sectionIndex.favorites
+      : position >= layout.projectsTop ? sectionIndex.projects
+      : position >= layout.internshipsTop ? sectionIndex.internships
+      : position >= layout.awardsTop ? sectionIndex.awards : sectionIndex.home;
 
     const syncScroll = () => {
       const y = window.scrollY;
       const atEnd = y >= layout.scrollLimit - 1;
-      // During a shared viewport keep the section we came from, in either direction.
-      // Clamp to the visible sections so a fast fling can skip entire sections safely.
       const firstVisible = sectionAt(y + 1);
       const lastVisible = sectionAt(y + layout.viewportHeight - 1);
-      showBackdrop(atEnd ? 4 : Math.min(lastVisible, Math.max(firstVisible, backdropScene ?? firstVisible)));
+      const scene = firstVisible === sectionIndex.home ? Number(awardsRevealed.current)
+        : Math.min(lastVisible, Math.max(firstVisible, backdropScene ?? firstVisible));
+      showBackdrop(atEnd ? sectionIndex.contact : scene);
+      const internshipProgress = Math.max(0, Math.min(1,
+        (y + layout.viewportHeight - layout.internshipsTop) / layout.internshipEntrance));
+      if (internshipProgress !== lastInternshipProgress) {
+        internships.style.setProperty("--logo-offset", String((1 - internshipProgress) ** 2));
+        internships.style.setProperty("--copy-offset", String(Math.max(0, 1 - internshipProgress / 0.64)));
+        lastInternshipProgress = internshipProgress;
+      }
       const progress = Math.max(0, Math.min(1, (y - layout.heroTop) / layout.zoomDistance));
       tvTravelRef.current = progress;
       const settled = progress >= 0.995;
@@ -1188,7 +1211,7 @@ function PortfolioApp({
         setIsTvSettled(settled);
       }
       const readingPosition = y + layout.viewportHeight * 0.35;
-      const nav = atEnd ? 4 : sectionAt(readingPosition);
+      const nav = atEnd ? sectionIndex.contact : sectionAt(readingPosition);
       if (nav !== lastNav) {
         lastNav = nav;
         setActiveNavIndex(nav);
@@ -1211,6 +1234,8 @@ function PortfolioApp({
         heroTop: hero.offsetTop,
         zoomDistance: tvZoomDistance(hero),
         awardsTop: awards.offsetTop,
+        internshipsTop: internships.offsetTop,
+        internshipEntrance: Math.max(1, Math.min(internships.offsetHeight, window.innerHeight)),
         projectsTop: projectsSection.offsetTop,
         favoritesTop: favorites.offsetTop,
         footerTop: footer.offsetTop,
@@ -1222,11 +1247,13 @@ function PortfolioApp({
       syncScroll();
     };
     measure();
+    syncScrollRef.current = syncScroll;
     const observer = new ResizeObserver(measure);
-    for (const section of [hero, awards, projectsSection, favorites, footer]) observer.observe(section);
+    for (const section of [hero, awards, internships, projectsSection, favorites, footer]) observer.observe(section);
     window.addEventListener("resize", measure);
     window.addEventListener("scroll", syncScroll, { passive: true });
     return () => {
+      syncScrollRef.current = null;
       cancelAnimationFrame(fadeFrame);
       observer.disconnect();
       window.removeEventListener("resize", measure);
@@ -1235,7 +1262,7 @@ function PortfolioApp({
   }, [isActive, visibleProjects.length]);
 
   const enterTvScene = () => {
-    const hero = transitionRef.current;
+    const hero = heroRef.current;
     scrollToPosition(hero.offsetTop + Math.ceil(tvZoomDistance(hero)));
   };
 
@@ -1256,8 +1283,7 @@ function PortfolioApp({
 
   const selectProject = (index) => {
     if (index < 0) {
-      const awards = activitiesRef.current;
-      scrollToPosition(awards.offsetTop + Math.max(0, awards.offsetHeight - window.innerHeight));
+      navigateToSection("#internships");
     } else if (index >= visibleProjects.length) {
       navigateFromNav("#strengths");
     } else {
@@ -1311,7 +1337,7 @@ function PortfolioApp({
         onNavigate={navigateToSection} />
 
       <section
-        ref={transitionRef}
+        ref={heroRef}
         className={`heroTvTransition${isTvSettled ? " isTvSettled" : ""}${editorOpen ? " isRangePreview" : ""}`}
         id="top"
         style={{
@@ -1386,8 +1412,10 @@ function PortfolioApp({
         </div>
       </section>
       <section ref={activitiesRef} className="activitySection pageSection" id="activities">
-        <AwardsShowcase projects={projects} onOpenProject={openProjectDetails} />
+        <AwardsShowcase projects={projects} onOpenProject={openProjectDetails} active={isActive}
+          onRevealChange={handleAwardsReveal} />
       </section>
+      <Internships sectionRef={internshipsRef} />
 
       <section
         ref={projectsRef}

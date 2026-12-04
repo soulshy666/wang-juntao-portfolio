@@ -85,8 +85,8 @@ export default function ProjectFanStack({
           index,
           distance,
           active: offset === 0,
-          x: offset * 292,
-          y: distance * 34,
+          x: offset * 224,
+          y: distance * 26,
           rotateZ: offset * 13,
           rotateX: distance ? 7 : 0,
           scale: distance ? 0.9 : 1,
@@ -197,9 +197,6 @@ export default function ProjectFanStack({
                     <div className="projectFanCardCopy">
                       <p>{card.item.meta}</p>
                       <h3>{card.item.title}</h3>
-                      <p className="projectFanCardIndex">
-                        {String(card.index + 1).padStart(2, "0")} / {String(items.length).padStart(2, "0")}
-                      </p>
                       <p className="projectFanDescription">{card.item.desc}</p>
                       <div className="projectFanMoreWrap">
                         <SakugaButton
@@ -258,6 +255,9 @@ export default function ProjectFanStack({
           text="支持左右拖拽卡片、按键盘 ← → 方向键或滚轮切换项目！"
           label="交互操作提示"
         />
+        <output className="projectFanPageNumber" aria-label="当前项目序号" aria-live="off">
+          {active + 1}/{items.length}
+        </output>
       </div>
     </div>
   );

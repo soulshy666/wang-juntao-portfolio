@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import gsap from "gsap";
 import "./AwardsShowcase.css";
@@ -49,7 +49,7 @@ const awardEntries = [
   },
 ];
 
-export default function AwardsShowcase({ projects, onOpenProject }) {
+export default function AwardsShowcase({ projects, onOpenProject, active, onRevealChange }) {
   const containerRef = useRef(null);
   const cardRef = useRef(null);
   const imgRef = useRef(null);
@@ -73,6 +73,55 @@ export default function AwardsShowcase({ projects, onOpenProject }) {
     setHoveredIndex(-1);
     gsap.to(cardRef.current, { scale: 0, rotation: 30, duration: 0.25, overwrite: true });
   }, []);
+
+  useLayoutEffect(() => {
+    if (!active) return;
+    const list = containerRef.current;
+    const rows = [...list.querySelectorAll("[data-award-index]")];
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const waiting = new Set();
+    let timer = 0;
+
+    // Share one beat across scroll events; a fast swipe can skip rows that have left the screen.
+    const revealNext = () => {
+      timer = 0;
+      for (const row of rows) {
+        if (!waiting.delete(row)) continue;
+        row.dataset.entered = "true";
+        onRevealChange(true);
+        if (!reducedMotion.matches) {
+          timer = window.setTimeout(revealNext, 320);
+          break;
+        }
+      }
+    };
+    const resetRows = () => {
+      window.clearTimeout(timer);
+      timer = 0;
+      waiting.clear();
+      rows.forEach(row => { delete row.dataset.entered; });
+      onRevealChange(false);
+    };
+    const observer = new IntersectionObserver(entries => {
+      if (entries.some(entry => entry.target === list && !entry.isIntersecting)) {
+        resetRows();
+        return;
+      }
+      entries.forEach(({ target, isIntersecting }) => {
+        if (target === list || target.hasAttribute("data-entered")) return;
+        if (isIntersecting) waiting.add(target);
+        else waiting.delete(target);
+      });
+      if (!timer) revealNext();
+    });
+    observer.observe(list);
+    rows.forEach(row => observer.observe(row));
+    return () => {
+      observer.disconnect();
+      resetRows();
+      hideCard();
+    };
+  }, [active, resolvedEntries, hideCard, onRevealChange]);
 
   useEffect(() => {
     const container = containerRef.current;
