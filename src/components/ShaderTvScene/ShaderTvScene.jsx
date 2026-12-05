@@ -4,10 +4,32 @@ import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { DRACOLoader } from "three/examples/jsm/loaders/DRACOLoader.js";
 import { createScreenProjection } from "./screenProjection";
+import { studioCameraFraming } from "./studioTravel";
 import { observeRenderVisibility } from "../observeRenderVisibility";
 import "./ShaderTvScene.css";
 
-function ShaderComputerModel({ isSettled, travelRef, visible, mouseRef, screenSlotRef, zoom, aimX, aimY }) {
+function createCabinetBadge() {
+  const canvas = document.createElement("canvas");
+  canvas.width = 1024;
+  canvas.height = 415;
+  const context = canvas.getContext("2d");
+  if (!context) return null;
+  context.fillStyle = "#10151d";
+  context.fillRect(0, 0, canvas.width, canvas.height);
+  context.fillStyle = "#e9e5d7";
+  context.font = "italic 700 84px Georgia, serif";
+  context.fillText("JUNTAO", 77, 304);
+  context.font = "700 42px monospace";
+  context.fillText("PORTFOLIO", 536, 102);
+  context.fillStyle = "#88caba";
+  context.fillRect(536, 129, 114, 6);
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.flipY = false;
+  texture.colorSpace = THREE.SRGBColorSpace;
+  return texture;
+}
+
+function ShaderComputerModel({ isSettled, travelRef, visible, mouseRef, screenSlotRef, studioView, zoom, aimX, aimY }) {
   const [gltf, setGltf] = useState(null);
   const { camera, size, gl, invalidate } = useThree();
   const projection = useMemo(createScreenProjection, []);
@@ -58,6 +80,22 @@ function ShaderComputerModel({ isSettled, travelRef, visible, mouseRef, screenSl
     };
   }, []);
 
+  useEffect(() => {
+    const material = gltf?.scene.getObjectByName("logo")?.material;
+    if (!studioView || !material?.map) return;
+    const badge = createCabinetBadge();
+    if (!badge) return;
+    const original = material.map;
+    material.map = badge;
+    material.needsUpdate = true;
+    invalidate();
+    return () => {
+      material.map = original;
+      material.needsUpdate = true;
+      badge.dispose();
+    };
+  }, [gltf, invalidate, studioView]);
+
   const aspect = size.width / Math.max(size.height, 1);
   const isCompactLayout = size.width <= 960;
 
@@ -66,12 +104,16 @@ function ShaderComputerModel({ isSettled, travelRef, visible, mouseRef, screenSl
     if (isCompactLayout) {
       return aspect < 0.75 ? 6.8 : aspect < 1.0 ? 5.8 : 5.0;
     }
-    return aspect < 1.45 ? 4.5 + (1.45 - aspect) * 2.4 : 4.5;
-  }, [aspect, isCompactLayout]);
+    const base = studioView ? 5.59 : 4.5;
+    return aspect < 1.45 ? base + (1.45 - aspect) * 2.4 : base;
+  }, [aspect, isCompactLayout, studioView]);
 
-  const desktopOffsetX = isCompactLayout ? -1.32 : aspect > 1.7 ? -0.14 : -0.32;
-  const tvOffsetY = isCompactLayout ? -0.15 : -0.22;
-  const tvScale = isCompactLayout
+  const desktopOffsetX = studioView
+    ? (isCompactLayout ? (aspect >= 1.3 ? -0.06 : -1.24) : 0.07)
+    : (isCompactLayout ? -1.32 : aspect > 1.7 ? -0.14 : -0.32);
+  const tvOffsetY = studioView ? (isCompactLayout && aspect < 1.3 ? -0.41 : -0.04)
+    : (isCompactLayout ? -0.15 : -0.22);
+  const baseScale = isCompactLayout
     ? aspect < 0.8
       ? 0.78
       : 0.9
@@ -80,6 +122,7 @@ function ShaderComputerModel({ isSettled, travelRef, visible, mouseRef, screenSl
       : size.width > 1180
         ? 1.02
         : 0.94;
+  const tvScale = studioView ? baseScale * (isCompactLayout && aspect < 1.3 ? 0.87 : 0.91) : baseScale;
 
   useEffect(() => {
     // Only the camera moves. The model and the studio lights share one shadow map.
@@ -101,19 +144,39 @@ function ShaderComputerModel({ isSettled, travelRef, visible, mouseRef, screenSl
     };
   }, [visible, isSettled, invalidate]);
 
-  useFrame((_, delta) => {
+  useEffect(() => {
+    if (!visible || !studioView) return;
+    let timer;
+    const syncFrameRequests = () => {
+      window.clearInterval(timer);
+      if (!reducedMotion.matches) {
+        timer = window.setInterval(() => {
+          if (studioCameraFraming(travelRef?.current ?? 0, false) > 0) invalidate();
+        }, 1000 / 30);
+      }
+      invalidate();
+    };
+    syncFrameRequests();
+    reducedMotion.addEventListener("change", syncFrameRequests);
+    return () => {
+      window.clearInterval(timer);
+      reducedMotion.removeEventListener("change", syncFrameRequests);
+    };
+  }, [invalidate, reducedMotion, studioView, travelRef, visible]);
+
+  useFrame(({ clock }, delta) => {
     if (!visible || !gltf || !screenSlotRef.current || size.width === 0 || size.height === 0) return;
     const target = isSettled ? 1 : 0;
     let progress;
     if (travelRef) {
-      progress = reducedMotion.matches ? target : THREE.MathUtils.clamp(travelRef.current, 0, 1);
+      progress = !studioView && reducedMotion.matches ? target : THREE.MathUtils.clamp(travelRef.current, 0, 1);
     } else {
       const direction = isSettled ? 1 : -1;
       travel.current = reducedMotion.matches ? target : THREE.MathUtils.clamp(travel.current + direction * delta / 0.82, 0, 1);
       progress = THREE.MathUtils.smootherstep(travel.current, 0, 1);
     }
     // Fade out the fine ASCII strokes before they shrink below a display pixel.
-    const readoutMix = THREE.MathUtils.smoothstep(progress, 0.16, 0.70);
+    const readoutMix = studioView ? 0 : THREE.MathUtils.smoothstep(progress, 0.16, 0.70);
     if (readoutMix !== lastReadoutMix.current) {
       const slot = screenSlotRef.current;
       slot.style.setProperty("--tv-readout-mix", String(readoutMix));
@@ -121,27 +184,31 @@ function ShaderComputerModel({ isSettled, travelRef, visible, mouseRef, screenSl
       lastReadoutMix.current = readoutMix;
     }
 
-    const parallax = isSettled && !reducedMotion.matches;
+    const framing = studioView ? studioCameraFraming(progress, reducedMotion.matches) : progress;
+    const parallax = (studioView || isSettled) && !reducedMotion.matches;
+    const idle = studioView && framing > 0 && !reducedMotion.matches;
     const damping = 1 - Math.exp(-8 * delta);
-    const eyeX = parallax ? mouseRef.current.x * 0.1 : 0;
-    const eyeY = 0.18 + (parallax ? mouseRef.current.y * 0.06 : 0);
+    const eyeX = (parallax ? mouseRef.current.x * 0.17 : 0)
+      + (idle ? Math.sin(clock.elapsedTime * 1.12) * 0.065 : 0);
+    const eyeY = 0.18 + (parallax ? mouseRef.current.y * 0.11 : 0)
+      + (idle ? Math.sin(clock.elapsedTime * 0.75 + 0.6) * 0.035 : 0);
     wideEye.x = THREE.MathUtils.lerp(wideEye.x, eyeX, damping);
     wideEye.y = THREE.MathUtils.lerp(wideEye.y, eyeY, damping);
     const cameraMoving = Math.abs(wideEye.x - eyeX) + Math.abs(wideEye.y - eyeY) > 0.0001;
-    if (!reducedMotion.matches && progress > 0 && (cameraMoving || (!travelRef && travel.current !== target))) {
+    if (!studioView && !reducedMotion.matches && progress > 0 && (cameraMoving || (!travelRef && travel.current !== target))) {
       invalidate();
     }
     wideEye.z = cameraZ / zoom;
     const viewHeight = 2 * wideEye.z * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
     wideTarget.set(aimX * viewHeight * camera.aspect, -0.08 - aimY * viewHeight, 0);
-    projection.update(camera, gltf.scene, screenSlotRef.current, size.width, size.height, progress, wideEye, wideTarget);
+    projection.update(camera, gltf.scene, screenSlotRef.current, size.width, size.height, framing, wideEye, wideTarget);
   });
 
   return (
     <group
       position={[desktopOffsetX, tvOffsetY, 0.95]}
       scale={tvScale}
-      rotation-y={0.735}
+      rotation-y={studioView ? 0.15 : 0.735}
     >
       <group position={[-1.1, -1.4, 0]} scale={0.14} rotation-y={Math.PI}>
         {gltf && <primitive object={gltf.scene} />}
@@ -150,7 +217,7 @@ function ShaderComputerModel({ isSettled, travelRef, visible, mouseRef, screenSl
   );
 }
 
-export default function ShaderTvScene({ isSettled = false, travelRef, screenSlotRef, zoom = 1, aimX = 0, aimY = 0 }) {
+export default function ShaderTvScene({ isSettled = false, travelRef, screenSlotRef, studioView, zoom = 1, aimX = 0, aimY = 0 }) {
   const mouseRef = useRef({ x: 0, y: 0 });
   const backdropRef = useRef(null);
   const [visibility, setVisibility] = useState("initial");
@@ -176,7 +243,7 @@ export default function ShaderTvScene({ isSettled = false, travelRef, screenSlot
       {visibility !== "initial" && <Canvas
         resize={{ scroll: false, offsetSize: true }}
         frameloop={visible ? "demand" : "never"}
-        dpr={[1, 1.5]}
+        dpr={studioView ? [1, 1.25] : [1, 1.5]}
         shadows
         camera={{ fov: 48, near: 0.1, far: 100, position: [0, 0.18, 4.5] }}
         gl={{
@@ -187,18 +254,20 @@ export default function ShaderTvScene({ isSettled = false, travelRef, screenSlot
           toneMappingExposure: 1.08,
         }}
       >
-        <ambientLight intensity={1.65} color="#ffffff" />
+        <ambientLight intensity={studioView ? 0.92 : 1.65} color="#ffffff" />
         <directionalLight
           position={[1.2, 6.2, 4.8]}
           intensity={2.2}
-          color="#fffaf2"
+          color={studioView ? "#ffe1be" : "#fffaf2"}
           castShadow
           shadow-mapSize-width={1024}
           shadow-mapSize-height={1024}
         />
         <directionalLight position={[-5, 2.5, 1.5]} intensity={1.4} color="#b8b3ff" />
         <directionalLight position={[4, 3, -3]} intensity={1.1} color="#ffd1e8" />
-        <pointLight position={[1.1, 0.15, 1.6]} intensity={1.6} distance={5} color="#a78bfa" />
+        <pointLight position={studioView ? [1.36, -0.44, 1.8] : [1.1, 0.15, 1.6]}
+          intensity={studioView ? 4.3 : 1.6}
+          distance={5} color={studioView ? "#8ee6e8" : "#a78bfa"} />
 
         <Suspense fallback={null}>
           <ShaderComputerModel
@@ -207,6 +276,7 @@ export default function ShaderTvScene({ isSettled = false, travelRef, screenSlot
             travelRef={travelRef}
             mouseRef={mouseRef}
             screenSlotRef={screenSlotRef}
+            studioView={studioView}
             zoom={zoom}
             aimX={aimX}
             aimY={aimY}

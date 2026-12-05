@@ -1,5 +1,6 @@
 import {
   ArrowLeft,
+  ArrowUp,
   Code2,
   Crosshair,
   Dice5,
@@ -20,6 +21,7 @@ import {
   Wand2,
 } from "lucide-react";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState } from "react";
+import { animate } from "framer-motion";
 import ASCIIText from "./components/ASCIIText";
 import FaultyTerminal from "./components/FaultyTerminal";
 import GooeyNav from "./components/GooeyNav/GooeyNav";
@@ -37,6 +39,7 @@ import Internships from "./components/Internships/Internships";
 import ContactFooter from "./components/ContactFooter/ContactFooter";
 import PortfolioNavigation from "./components/SakugaUI/PortfolioNavigation";
 import ShaderTvScene from "./components/ShaderTvScene/ShaderTvScene";
+import { studioCameraFraming } from "./components/ShaderTvScene/studioTravel";
 import {
   SakugaButton,
   SakugaToastHost,
@@ -243,8 +246,8 @@ function cloneSettings(settings) {
 }
 
 function scrollToPosition(top, instant = false) {
-  const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  window.scrollTo({ top, behavior: instant || reduceMotion ? "instant" : "smooth" });
+  const settleImmediately = instant || window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  window.scrollTo({ top, behavior: settleImmediately ? "instant" : "smooth" });
 }
 
 function pinnedStride(section, count) {
@@ -360,7 +363,7 @@ function ViewportVideo({ className, src, type = "video/mp4" }) {
   );
 }
 
-function HeroVisual({ terminalSettings, terminalGrid, asciiSettings, onExplore, variant = "full" }) {
+function HeroVisual({ terminalSettings, terminalGrid, asciiSettings, onExplore, exploreLabel = "了解更多", variant = "full" }) {
   const asciiWrapStyle = {
     "--ascii-bleed-x": `${asciiSettings.bleedX}px`,
     "--ascii-bleed-y": `${asciiSettings.bleedY}px`,
@@ -408,7 +411,7 @@ function HeroVisual({ terminalSettings, terminalGrid, asciiSettings, onExplore, 
             {onExplore && (
               <div className="heroExploreButtonWrap">
                 <SakugaButton size="lg" onClick={onExplore}>
-                  了解更多
+                  {exploreLabel}
                 </SakugaButton>
               </div>
             )}
@@ -1039,6 +1042,8 @@ function PortfolioApp({
   editorOpen = false,
 }) {
   const [isTvSettled, setIsTvSettled] = useState(false);
+  const [isTvInside, setIsTvInside] = useState(true);
+  const tvScrollAnimation = useRef(null);
   const [projectFilter, dispatchProjectFilter] = useReducer(projectFilterTransition, initialProjectFilter);
   const visibleProjects = PROJECT_FILTERS[projectFilter.displayed].items;
 
@@ -1125,7 +1130,7 @@ function PortfolioApp({
     const page = backdrop.parentElement;
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
     let backdropScene, fadeFrame;
-    let lastSettled, lastNav, lastProject, lastFavorite;
+    let lastSettled, lastInside, lastTagOpacity, lastNav, lastProject, lastFavorite;
     let lastDepth, lastVideoOpacity, lastTone, lastVideoVisible;
     let lastInternshipProgress;
 
@@ -1157,7 +1162,6 @@ function PortfolioApp({
       const enteringAwards = backdropScene === sectionIndex.home && scene === sectionIndex.awards;
       const fadeDuration = enteringAwards ? 480 : 760;
       backdropScene = scene;
-      // Retain the CRT's paper color under the fade into the awards.
       if (scene !== sectionIndex.awards) backdrop.toggleAttribute("data-tv-paper", scene === sectionIndex.home);
       cancelAnimationFrame(fadeFrame);
       const depth = scene === sectionIndex.awards || scene >= sectionIndex.favorites ? 1 : 0;
@@ -1205,6 +1209,18 @@ function PortfolioApp({
       }
       const progress = Math.max(0, Math.min(1, (y - layout.heroTop) / layout.zoomDistance));
       tvTravelRef.current = progress;
+      const framing = studioCameraFraming(progress, reducedMotion.matches);
+      const tagOpacity = Math.min(1, Math.max(0, (framing - 0.83) / 0.15));
+      if (lastTagOpacity !== tagOpacity) {
+        hero.style.setProperty("--studio-tags-opacity", String(tagOpacity));
+        hero.style.setProperty("--studio-tags-visibility", tagOpacity ? "visible" : "hidden");
+        lastTagOpacity = tagOpacity;
+      }
+      const inside = !editorOpen && framing < 0.09;
+      if (inside !== lastInside) {
+        lastInside = inside;
+        setIsTvInside(inside);
+      }
       const settled = progress >= 0.995;
       if (settled !== lastSettled) {
         lastSettled = settled;
@@ -1252,21 +1268,45 @@ function PortfolioApp({
     for (const section of [hero, awards, internships, projectsSection, favorites, footer]) observer.observe(section);
     window.addEventListener("resize", measure);
     window.addEventListener("scroll", syncScroll, { passive: true });
+    reducedMotion.addEventListener("change", syncScroll);
     return () => {
       syncScrollRef.current = null;
       cancelAnimationFrame(fadeFrame);
       observer.disconnect();
       window.removeEventListener("resize", measure);
       window.removeEventListener("scroll", syncScroll);
+      reducedMotion.removeEventListener("change", syncScroll);
     };
-  }, [isActive, visibleProjects.length]);
+  }, [editorOpen, isActive, visibleProjects.length]);
 
-  const enterTvScene = () => {
+  useEffect(() => {
+    if (!isActive) return;
+    const stopTravel = () => tvScrollAnimation.current?.stop();
+    const inputs = ["wheel", "touchstart", "keydown"];
+    for (const input of inputs) window.addEventListener(input, stopTravel, { passive: true });
+    return () => {
+      stopTravel();
+      for (const input of inputs) window.removeEventListener(input, stopTravel);
+    };
+  }, [editorOpen, isActive]);
+
+  const travelToTv = (progress) => {
     const hero = heroRef.current;
-    scrollToPosition(hero.offsetTop + Math.ceil(tvZoomDistance(hero)));
+    const destination = hero.offsetTop + Math.ceil(tvZoomDistance(hero) * progress);
+    tvScrollAnimation.current?.stop();
+    if (editorOpen || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      scrollToPosition(destination);
+      return;
+    }
+    tvScrollAnimation.current = animate(window.scrollY, destination, {
+      duration: progress === 1 ? 1.35 : 1.5,
+      ease: [0.33, 0.08, 0.23, 1],
+      onUpdate: (top) => scrollToPosition(top, true),
+    });
   };
 
   const navigateFromNav = (hash) => {
+    tvScrollAnimation.current?.stop();
     const section = document.getElementById(hash.slice(1));
     if (section) scrollToPosition(section.offsetTop);
   };
@@ -1338,7 +1378,7 @@ function PortfolioApp({
 
       <section
         ref={heroRef}
-        className={`heroTvTransition${isTvSettled ? " isTvSettled" : ""}${editorOpen ? " isRangePreview" : ""}`}
+        className={`heroTvTransition${isTvSettled ? " isTvSettled" : ""}${isTvInside ? " isTvInside" : ""}${editorOpen ? " isRangePreview" : " isStudioHero"}`}
         id="top"
         style={{
           "--tv-frame-offset-x": `${screenSettings.frameOffsetX}px`,
@@ -1351,7 +1391,7 @@ function PortfolioApp({
           "--hero-eyebrow-size": `${heroSettings.eyebrowSize}px`,
           "--hero-left-offset": `${heroSettings.leftOffset}px`,
         }}
-        aria-label="主页进入电视机的场景转场"
+        aria-label="从像素首页退出到电视机外的场景转场"
       >
         <div className="heroTvSticky">
           <div className="tvSceneLayer">
@@ -1359,34 +1399,36 @@ function PortfolioApp({
               isSettled={isTvSettled}
               travelRef={tvTravelRef}
               screenSlotRef={tvScreenSlotRef}
+              studioView={!editorOpen}
               zoom={screenSettings.cameraScale / defaultVisualSettings.screen.cameraScale}
               aimX={(screenSettings.cameraOriginX - defaultVisualSettings.screen.cameraOriginX) / 100}
               aimY={(screenSettings.cameraOriginY - defaultVisualSettings.screen.cameraOriginY) / 100}
             />
             <div ref={tvScreenSlotRef} className="tvScreenSlot" aria-label="电视机中的主页预览">
               <div className="tvScreenContent">
-                <div className="tvScreenFrame" inert={isTvSettled}>
+                <div className="tvScreenFrame" inert={editorOpen ? isTvSettled : !isTvInside}>
                   <HeroVisual
                     terminalSettings={terminalSettings}
                     terminalGrid={terminalGrid}
                     asciiSettings={asciiSettings}
-                    onExplore={enterTvScene}
+                    onExplore={() => travelToTv(1)}
+                    exploreLabel={editorOpen ? "了解更多" : "退出电视"}
                   />
                 </div>
-                <div className="tvCabinetReadout" aria-hidden={!isTvSettled}>
+                {editorOpen && <div className="tvCabinetReadout" aria-hidden={!isTvSettled}>
                   <span>你好，我是</span>
                   <strong>{asciiSettings.text}</strong>
                   <span>欢迎来到我的主页。</span>
-                </div>
+                </div>}
               </div>
               <div className="tvScreenGlass" aria-hidden="true" />
             </div>
           </div>
           <aside className="tvTagPanel" aria-label="个人标签">
-            <div className="tvTagTitle" aria-hidden="true">
-              <i />
-              <strong>我的 Tag</strong>
-              <i />
+            <div className="tvTagTitle">
+              <i aria-hidden="true" />
+              {editorOpen ? <strong>我的 Tag</strong> : <h1>我的 Tag</h1>}
+              <i aria-hidden="true" />
             </div>
             <ul className="tvIdentityTags">
               {identityTags.map((tag, index) => {
@@ -1408,6 +1450,17 @@ function PortfolioApp({
               <span>持续学习 · 不断创造</span>
               <b aria-hidden="true">›</b>
             </div>
+            {!editorOpen && (
+              <div className="crtStudioActions">
+                <button className="crtStudioExplore" type="button" onClick={() => travelToTv(0)}>
+                  <ArrowUp size={19} aria-hidden="true" /> 回到屏幕
+                </button>
+                <a className="crtStudioExplore" href="#activities" onClick={(event) => {
+                  event.preventDefault();
+                  navigateToSection("#activities");
+                }}>浏览荣誉与作品</a>
+              </div>
+            )}
           </aside>
         </div>
       </section>

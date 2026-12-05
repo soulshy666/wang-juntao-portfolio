@@ -12,3 +12,141 @@
   width: 100%;
   height: 100%;
 }
+
+.heroTvTransition.isStudioHero {
+  height: calc(100dvh + clamp(820px, 135svh, 1360px));
+}
+
+.crtStudioActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px 22px;
+  margin-top: clamp(22px, 5vh, 51px);
+}
+
+.crtStudioExplore {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  gap: 12px;
+  padding: 0 11px 0 0;
+  color: var(--portfolio-stage);
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid #35285355;
+  text-decoration: none;
+  font-size: clamp(14px, 1.25vw, 19px);
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.crtStudioExplore svg {
+  transition: transform .25s ease;
+}
+
+.crtStudioExplore:hover, .crtStudioExplore:focus-visible { color: #674b92; }
+.crtStudioExplore:hover svg { transform: translateY(3px); }
+.crtStudioExplore:focus-visible { outline: 2px solid var(--portfolio-stage); outline-offset: 4px; }
+
+.isStudioHero:not(.isTvInside) .tvSceneLayer .tvScreenSlot:not([data-projected]) { visibility: hidden; }
+.isStudioHero .tvScreenFrame .heroContent {
+  right: auto;
+  bottom: auto;
+  margin: 0;
+}
+.isStudioHero .tvSceneLayer::after {
+  content: "";
+  position: absolute;
+  z-index: 6;
+  inset: 0;
+  pointer-events: none;
+  border-radius: clamp(14px, 2.8vw, 46px);
+  box-shadow: inset 0 0 0 5px #080510c4, inset 0 0 50px 10px #06030e85;
+  opacity: 0;
+  transition: opacity .24s ease;
+}
+.isStudioHero.isTvInside .tvSceneLayer::after { opacity: 1; }
+.isStudioHero .tvTagPanel,
+.isStudioHero.isTvSettled .heroTvSticky .tvTagPanel {
+  display: block;
+  top: 50%;
+  left: clamp(28px, 5.8vw, 104px);
+  width: min(39vw, 590px);
+  opacity: var(--studio-tags-opacity, 0);
+  visibility: var(--studio-tags-visibility, hidden);
+  transform: translateY(-48%);
+  transition: none;
+}
+.isStudioHero .tvTagTitle,
+.isStudioHero .tvIdentityTags .tvPixelTag,
+.isStudioHero .tvTagMotto {
+  opacity: 1;
+  transform: none;
+  transition: none;
+}
+.isStudioHero .tvTagTitle h1 {
+  margin: 0;
+  font-size: clamp(32px, 3.6vw, 52px);
+  font-weight: 900;
+  line-height: 1;
+}
+.isStudioHero .tvPixelTag strong { white-space: normal; }
+.isStudioHero .crtStudioActions {
+  pointer-events: auto;
+  margin-top: clamp(10px, 2.2vh, 24px);
+}
+
+@media (max-width: 960px) {
+  .isStudioHero .tvTagPanel,
+  .isStudioHero.isTvSettled .heroTvSticky .tvTagPanel {
+    top: clamp(49px, 8.5dvh, 86px);
+    left: clamp(20px, 6.4vw, 64px);
+    width: min(450px, calc(100% - 40px));
+    transform: none;
+  }
+  .isStudioHero .tvTagPanel::before,
+  .isStudioHero .tvTagPanel::after { display: none; }
+  .isStudioHero .tvTagTitle {
+    min-height: 0;
+    margin: 0 0 10px;
+    padding-bottom: 9px;
+    gap: 8px;
+  }
+  .isStudioHero .tvTagTitle h1 { font-size: clamp(23px, 4.7vw, 34px); }
+  .isStudioHero .tvTagTitle::after { height: 2px; }
+  .isStudioHero .tvIdentityTags { gap: 6px 11px; }
+  .isStudioHero .tvPixelTag, .isStudioHero .tvTagMotto {
+    border-width: 2px;
+    border-radius: 8px;
+    box-shadow: 2px 2px 0 var(--sk-soft);
+  }
+  .isStudioHero .tvPixelTagInner { min-height: 25px; padding: 2px 7px; gap: 6px; }
+  .isStudioHero .tvPixelTag strong { font-size: clamp(11px, 2.8vw, 15px); }
+  .isStudioHero .tvIdentityIcon { width: 17px; height: 17px; flex-basis: 17px; border-width: 1px; box-shadow: none; }
+  .isStudioHero .tvIdentityIcon svg { width: 10px; height: 10px; }
+  .isStudioHero .tvTagMotto { margin: 8px 0 0; min-height: 26px; padding: 2px 8px; font-size: 12px; }
+  .isStudioHero .tvTagMotto svg { width: 13px; height: 13px; }
+  .isStudioHero .tvTagMotto b { display: none; }
+  .isStudioHero .crtStudioActions { margin-top: 4px; }
+}
+
+@media (max-width: 480px) {
+  .isStudioHero .tvScreenFrame .asciiTitleWrap {
+    transform: scale(.86);
+    transform-origin: left center;
+  }
+}
+
+@media (max-width: 960px) and (max-height: 505px) and (orientation: landscape) {
+  .isStudioHero .tvTagPanel,
+  .isStudioHero.isTvSettled .heroTvSticky .tvTagPanel {
+    top: 50%;
+    width: min(40vw, 360px);
+    transform: translateY(-50%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .heroTvTransition.isStudioHero { height: calc(100dvh + 224px); }
+  .crtStudioExplore svg, .isStudioHero .tvSceneLayer::after { transition: none; }
+}
