@@ -6,7 +6,9 @@ import ProjectPaperStack from "../ProjectPaperStack/ProjectPaperStack";
 import { SakugaButton } from "../SakugaUI/SakugaUI";
 import "./ProjectDetail.css";
 
-export default function ProjectDetail({ project, onBack, animateText = true, inert, visualSettings }) {
+export default function ProjectDetail({
+  project, onBack, backLabel = "返回项目列表", animateText = true, inert, visualSettings,
+}) {
   const [entryReady, setEntryReady] = useState(false);
   const hasExternalLink = project.link?.startsWith("http") || project.link?.startsWith("/games/");
   const isBalatro = project.slug === "balatro-shader";
@@ -54,7 +56,7 @@ export default function ProjectDetail({ project, onBack, animateText = true, ine
       <header className="projectDetailHeader">
         <SakugaButton variant="secondary" size="sm" onClick={onBack}>
           <ArrowLeft size={16} />
-          返回项目列表
+          {backLabel}
         </SakugaButton>
         <span>羊哞哞 / PROJECT ARCHIVE</span>
       </header>

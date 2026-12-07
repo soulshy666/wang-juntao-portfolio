@@ -797,7 +797,47 @@ video {
 
 .heroExploreButtonWrap {
   margin-top: 28px;
+  width: min(240px, 100%);
 }
+
+.heroEntryProgress {
+  display: grid;
+  gap: 7px;
+  width: 100%;
+  min-height: 52px;
+  padding: 8px 11px;
+  border: 2px solid var(--sk-ink);
+  border-radius: 10px;
+  color: var(--sk-ink);
+  background: var(--sk-card);
+  box-shadow: 3px 4px 0 var(--sk-soft);
+}
+
+.heroEntryProgressLabel {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 750;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+
+.heroEntryProgress progress {
+  appearance: none;
+  display: block;
+  width: 100%;
+  height: 10px;
+  overflow: hidden;
+  border: 1px solid var(--sk-ink);
+  border-radius: 3px;
+  background: var(--sk-track);
+}
+
+.heroEntryProgress progress::-webkit-progress-bar { background: var(--sk-track); }
+.heroEntryProgress progress::-webkit-progress-value { background: var(--sk-pri); }
+.heroEntryProgress progress::-moz-progress-bar { background: var(--sk-pri); }
 
 .hero h1 {
   margin: 0;

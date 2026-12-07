@@ -64,7 +64,7 @@ function Arrow({ direction, label, busy, onStep }) {
 
 export default function ProjectPackTable({
   packs, openedKey, cardIndex, onReveal, onChange, onOpen, active, backdropRef, balatroSettings,
-  detailTransitionActive, onDetailGathered,
+  detailTransitionSource, onDetailGathered,
 }) {
   const [swap, setSwap] = useState(null);
   const [editionDeal, setEditionDeal] = useState(null);
@@ -86,7 +86,8 @@ export default function ProjectPackTable({
   const item = pack.items[index];
   const cards = openedKey !== null && !opening;
   const revealingCards = editionDeal?.key === pack.value && editionDeal.announce && completedEditionDeal !== editionDeal;
-  const gatheringDetail = active && detailTransitionActive && !matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const detailTransitionActive = Boolean(detailTransitionSource);
+  const gatheringDetail = active && detailTransitionSource === "projects" && !matchMedia("(prefers-reduced-motion: reduce)").matches;
   const busy = Boolean(swap || revealingCards || detailTransitionActive);
   const lockScroll = detailTransitionActive || (active && busy);
 

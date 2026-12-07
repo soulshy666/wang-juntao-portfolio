@@ -363,7 +363,10 @@ function ViewportVideo({ className, src, type = "video/mp4" }) {
   );
 }
 
-function HeroVisual({ terminalSettings, terminalGrid, asciiSettings, onExplore, exploreLabel = "了解更多", variant = "full" }) {
+function HeroVisual({
+  terminalSettings, terminalGrid, asciiSettings, onExplore, exploreLabel = "了解更多",
+  exploreClickMarks = true, entryProgress = null, variant = "full",
+}) {
   const asciiWrapStyle = {
     "--ascii-bleed-x": `${asciiSettings.bleedX}px`,
     "--ascii-bleed-y": `${asciiSettings.bleedY}px`,
@@ -410,9 +413,17 @@ function HeroVisual({ terminalSettings, terminalGrid, asciiSettings, onExplore, 
             <span className="heroWelcome">欢迎来到我的主页。</span>
             {onExplore && (
               <div className="heroExploreButtonWrap">
-                <SakugaButton size="lg" onClick={onExplore}>
-                  {exploreLabel}
-                </SakugaButton>
+                {entryProgress === null ? (
+                  <SakugaButton size="lg" onClick={onExplore} clickMarks={exploreClickMarks}>{exploreLabel}</SakugaButton>
+                ) : (
+                  <div className="heroEntryProgress">
+                    <div className="heroEntryProgressLabel">
+                      <span role="status">正在加载项目封面</span>
+                      <span aria-hidden="true">{Math.round(entryProgress / projectCoverUrls.length * 100)}%</span>
+                    </div>
+                    <progress aria-label="项目封面加载进度" value={entryProgress} max={projectCoverUrls.length} />
+                  </div>
+                )}
               </div>
             )}
           </div>
@@ -469,7 +480,7 @@ const projects = [
     meta: "TapTap 制造新星 Game Jam / 48H / Roguelike 策略卡牌",
     period: "48 小时（制造新星 Game Jam）",
     taptapReleaseDate: "2026-07-13",
-    image: "/assets/project-job-hop-life.png",
+    image: "/assets/project-job-hop-life.webp",
     demoVideo: "/assets/projects/job-hop-life-demo.mp4",
     feedbackGallery: [
       "/assets/projects/job-hop-life-feedback/job-hop-life-feedback-01.png",
@@ -579,7 +590,7 @@ const projects = [
     meta: "2026 CIGA / 主题创作 / 第一名",
     cardMeta: "2026 CIGA / 主题创作",
     taptapReleaseDate: "2026-07-05",
-    image: "/assets/project-anchor-cat.png",
+    image: "/assets/project-anchor-cat.webp",
     demoVideo: "/assets/projects/anchor-cat-demo.mp4",
     feedbackGallery: [
       "/assets/projects/anchor-cat-feedback/anchor-cat-feedback-01.jpg",
@@ -775,6 +786,9 @@ const allProjectCards = [
   ...projects.filter(project => !featuredProjectSlugs.has(project.slug)),
   ...lastProjectCards.map(slug => projectsBySlug.get(slug)),
 ].filter(Boolean);
+const projectCoverUrls = [...new Set(allProjectCards.map(project => project.image).filter(Boolean))];
+const homeEntryTimeout = 8000;
+const homeEntryMinimum = 260;
 
 const PROJECT_FILTERS = [
   { value: "all", label: "全部作品", items: allProjectCards },
@@ -1116,13 +1130,16 @@ function PortfolioApp({
   onOpenProject,
   onOpenFavorite,
   routeTransitionActive = false,
-  detailTransitionActive = false,
+  detailTransitionSource = null,
   onDetailGathered,
   visualSettings,
   editorOpen = false,
 }) {
   const [isTvSettled, setIsTvSettled] = useState(false);
   const [isTvInside, setIsTvInside] = useState(true);
+  const [homeEntryProgress, setHomeEntryProgress] = useState(null);
+  const homeEntry = useRef(null);
+  const loadedProjectCovers = useRef(new Map());
   const tvScrollAnimation = useRef(null);
   const [openedPack, setOpenedPack] = useState(null);
   const visibleProjects = (PROJECT_FILTERS.find(pack => pack.value === openedPack) ?? PROJECT_FILTERS[0]).items;
@@ -1169,6 +1186,15 @@ function PortfolioApp({
     [terminalSettings.gridX, terminalSettings.gridY],
   );
 
+  const cancelHomeEntry = useCallback(() => {
+    const entry = homeEntry.current;
+    if (!entry) return;
+    homeEntry.current = null;
+    window.clearTimeout(entry.deadline);
+    window.clearTimeout(entry.finishTimer);
+    setHomeEntryProgress(null);
+  }, []);
+
   useLayoutEffect(() => {
     if (!isActive) {
       restoredRef.current = false;
@@ -1188,7 +1214,10 @@ function PortfolioApp({
       if (returnToProjects) window.history.replaceState(null, "", "/#projects");
     } else if (hash === "#strengths") {
       scrollToItem(strengthsRef.current, favoriteGameModules.length, initialFavoriteIndex, true);
-    } else if (hash === "#profile" || hash === "#activities" || hash === "#internships") {
+    } else if (hash === "#activities") {
+      const offset = window.history.state?.awardScrollOffset;
+      scrollToPosition(activitiesRef.current.offsetTop + (Number.isFinite(offset) ? offset : 0), true);
+    } else if (hash === "#profile" || hash === "#internships") {
       scrollToPosition(document.getElementById(hash.slice(1)).offsetTop, true);
     }
     restoredRef.current = true;
@@ -1258,6 +1287,7 @@ function PortfolioApp({
 
     const syncScroll = () => {
       const y = window.scrollY;
+      if (homeEntry.current && Math.abs(y - homeEntry.current.scrollStart) > 4) cancelHomeEntry();
       const atEnd = y >= layout.scrollLimit - 1;
       const footerEntry = layout.footerTop - layout.viewportHeight;
       const footerSettled = Math.min(layout.footerTop, layout.scrollLimit);
@@ -1350,7 +1380,7 @@ function PortfolioApp({
       window.removeEventListener("scroll", syncScroll);
       reducedMotion.removeEventListener("change", syncScroll);
     };
-  }, [editorOpen, hasOpenedPack, isActive, projectStops]);
+  }, [cancelHomeEntry, editorOpen, hasOpenedPack, isActive, projectStops]);
 
   useEffect(() => {
     if (!isActive) return;
@@ -1358,10 +1388,11 @@ function PortfolioApp({
     const inputs = ["wheel", "touchstart", "keydown"];
     for (const input of inputs) window.addEventListener(input, stopTravel, { passive: true });
     return () => {
+      cancelHomeEntry();
       stopTravel();
       for (const input of inputs) window.removeEventListener(input, stopTravel);
     };
-  }, [editorOpen, isActive]);
+  }, [cancelHomeEntry, editorOpen, isActive]);
 
   const travelToTv = (progress) => {
     const hero = heroRef.current;
@@ -1378,7 +1409,43 @@ function PortfolioApp({
     });
   };
 
+  function enterHome() {
+    if (homeEntry.current) return;
+    const covers = loadedProjectCovers.current;
+    const pending = projectCoverUrls.filter(url => !covers.has(url));
+    if (!pending.length) {
+      travelToTv(1);
+      return;
+    }
+
+    const entry = { startedAt: performance.now(), scrollStart: window.scrollY, deadline: null, finishTimer: null };
+    homeEntry.current = entry;
+    setHomeEntryProgress(covers.size);
+
+    function finish() {
+      if (homeEntry.current !== entry || entry.finishTimer !== null) return;
+      window.clearTimeout(entry.deadline);
+      const remaining = Math.max(0, homeEntryMinimum - (performance.now() - entry.startedAt));
+      entry.finishTimer = window.setTimeout(() => {
+        if (homeEntry.current !== entry) return;
+        homeEntry.current = null;
+        setHomeEntryProgress(null);
+        travelToTv(1);
+      }, remaining);
+    }
+
+    entry.deadline = window.setTimeout(finish, homeEntryTimeout);
+    Promise.allSettled(pending.map(async url => {
+      const image = new Image();
+      image.src = url;
+      await image.decode();
+      covers.set(url, image);
+      if (homeEntry.current === entry) setHomeEntryProgress(covers.size);
+    })).then(finish);
+  }
+
   const navigateFromNav = (hash) => {
+    cancelHomeEntry();
     tvScrollAnimation.current?.stop();
     const section = document.getElementById(hash.slice(1));
     if (!section) return;
@@ -1425,17 +1492,23 @@ function PortfolioApp({
     scrollToItem(strengthsRef.current, favoriteGameModules.length, index);
   };
 
-  const openProjectDetails = (project, sourceElement) => {
+  const openProjectDetails = (project, sourceElement, award = null) => {
     if (routeTransitionActive) return;
 
-    if (sourceElement?.closest("#projects")) {
-      if (window.location.hash !== "#projects") {
-        window.history.replaceState(window.history.state, "", `${window.location.pathname}${window.location.search}#projects`);
+    if (award || sourceElement?.closest("#projects")) {
+      const section = award ? "#activities" : "#projects";
+      if (window.location.hash !== section) {
+        window.history.replaceState(window.history.state, "", `${window.location.pathname}${window.location.search}${section}`);
       }
       onOpenProject?.({
         slug: project.slug,
         sourceElement,
         variant: "card-wipe",
+        award: award && {
+          ...award,
+          image: project.image,
+          scrollOffset: window.scrollY - activitiesRef.current.offsetTop,
+        },
       });
       return;
     }
@@ -1503,8 +1576,10 @@ function PortfolioApp({
                     terminalSettings={terminalSettings}
                     terminalGrid={terminalGrid}
                     asciiSettings={asciiSettings}
-                    onExplore={() => travelToTv(1)}
-                    exploreLabel={editorOpen ? "了解更多" : "退出电视"}
+                    onExplore={editorOpen ? () => travelToTv(1) : enterHome}
+                    exploreLabel={editorOpen ? "了解更多" : "进入主页"}
+                    exploreClickMarks={editorOpen}
+                    entryProgress={homeEntryProgress}
                   />
                 </div>
                 {editorOpen && <div className="tvCabinetReadout" aria-hidden={!isTvSettled}>
@@ -1565,7 +1640,7 @@ function PortfolioApp({
         style={{ "--project-count": projectStops }} aria-label="游戏项目">
         <ProjectPackTable packs={PROJECT_FILTERS} openedKey={openedPack} cardIndex={activeProjectIndex}
           onReveal={revealPack} onChange={selectProject} onOpen={openProjectDetails} active={isActive}
-          detailTransitionActive={detailTransitionActive} onDetailGathered={onDetailGathered}
+          detailTransitionSource={detailTransitionSource} onDetailGathered={onDetailGathered}
           backdropRef={backdropRef} balatroSettings={visualSettings.balatro}/>
       </section>
 
@@ -1780,7 +1855,10 @@ function App() {
   );
   const selectedProject = projects.find((project) => project.slug === projectSlug);
   const selectedFavorite = favoriteGameModules.find((favorite) => favorite.slug === favoriteSlug);
+  const awardScrollOffset = window.history.state?.awardScrollOffset;
+  const openedFromAwards = Number.isFinite(awardScrollOffset);
   const detailTransitionActive = projectRouteTransition?.variant === "card-wipe";
+  const detailTransitionSource = detailTransitionActive ? (projectRouteTransition.award ? "awards" : "projects") : null;
   const visualSettings = draftVisualSettings || savedVisualSettings;
 
   useLayoutEffect(() => {
@@ -1868,9 +1946,15 @@ function App() {
     setFavoriteSlug(null);
   };
 
-  const returnToProjects = (event) => {
+  const returnFromProject = (event) => {
     event?.preventDefault();
     if (!selectedProject || projectRouteTransition) return;
+
+    if (openedFromAwards) {
+      window.history.replaceState({ awardScrollOffset }, "", "/#activities");
+      setProjectSlug(null);
+      return;
+    }
 
     const projectIndex = projects.findIndex((project) => project.slug === selectedProject.slug);
     transitionToPackTable(() => {
@@ -1881,11 +1965,13 @@ function App() {
   };
 
   const handleRouteTransitionMidpoint = useCallback((transition) => {
-    // The project list restores by card index on Back. Browser hash scrolling
-    // would otherwise move the pinned deck to its first card after popstate.
+    const awardReturn = transition.award ? { awardScrollOffset: transition.award.scrollOffset } : null;
+    if (awardReturn) window.history.replaceState({ ...window.history.state, ...awardReturn }, "");
+
+    // Portfolio sections restore their own card or award position on Back.
     const restoration = window.history.scrollRestoration;
-    if (window.location.hash === "#projects") window.history.scrollRestoration = "manual";
-    window.history.pushState(null, "", `/?project=${encodeURIComponent(transition.slug)}`);
+    if (awardReturn || window.location.hash === "#projects") window.history.scrollRestoration = "manual";
+    window.history.pushState(awardReturn, "", `/?project=${encodeURIComponent(transition.slug)}`);
     window.history.scrollRestoration = restoration;
     const root = document.documentElement;
     const previousScrollBehavior = root.style.scrollBehavior;
@@ -1913,7 +1999,7 @@ function App() {
         onOpenProject={openProject}
         onOpenFavorite={openFavorite}
         routeTransitionActive={Boolean(projectRouteTransition)}
-        detailTransitionActive={detailTransitionActive}
+        detailTransitionSource={detailTransitionSource}
         onDetailGathered={handleDetailGathered}
         visualSettings={visualSettings}
         editorOpen={editorOpen}
@@ -1921,7 +2007,8 @@ function App() {
       {selectedProject && (
         <ProjectDetail
           project={selectedProject}
-          onBack={returnToProjects}
+          onBack={returnFromProject}
+          backLabel={openedFromAwards ? "返回获奖经历" : undefined}
           animateText={!projectRouteTransition || detailTransitionActive}
           inert={detailTransitionActive}
           visualSettings={visualSettings}

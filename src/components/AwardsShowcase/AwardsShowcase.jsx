@@ -67,11 +67,12 @@ export default function AwardsShowcase({ projects, onOpenProject, active }) {
     [projects],
   );
 
-  const hideCard = useCallback(() => {
+  const hideCard = useCallback((immediate = false) => {
     if (!isInsideRef.current) return;
     isInsideRef.current = false;
     setHoveredIndex(-1);
-    gsap.to(cardRef.current, { scale: 0, rotation: 30, duration: 0.25, overwrite: true });
+    if (immediate) gsap.set(cardRef.current, { scale: 0, rotation: 30, overwrite: true });
+    else gsap.to(cardRef.current, { scale: 0, rotation: 30, duration: 0.25, overwrite: true });
   }, []);
 
   useLayoutEffect(() => {
@@ -223,13 +224,25 @@ export default function AwardsShowcase({ projects, onOpenProject, active }) {
     };
   }, [resolvedEntries, hideCard]);
 
-  const handleRowClick = (entry, event) => {
+  const handleRowClick = (entry, index, event) => {
     if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
     event.preventDefault();
-    const transitionSource =
-      isInsideRef.current && cardRef.current ? cardRef.current : event.currentTarget;
-    hideCard();
-    onOpenProject?.(entry.project, transitionSource);
+    const card = cardRef.current;
+    let preview = null;
+    if (isInsideRef.current && hoveredIndex === index && card) {
+      const scale = Number(gsap.getProperty(card, "scaleX"));
+      if (scale > 0.12) {
+        const bounds = card.getBoundingClientRect();
+        preview = {
+          x: bounds.left + bounds.width / 2,
+          y: bounds.top + bounds.height / 2,
+          width: card.offsetWidth * scale,
+          rotation: Number(gsap.getProperty(card, "rotation")),
+        };
+      }
+    }
+    hideCard(true);
+    onOpenProject?.(entry.project, event.currentTarget, { preview });
   };
 
   return (
@@ -246,7 +259,7 @@ export default function AwardsShowcase({ projects, onOpenProject, active }) {
             href={`/?project=${entry.slug}`}
             data-award-index={index}
             className={`home_videos_video${hoveredIndex === index ? " isHovered" : ""}`}
-            onClick={(event) => handleRowClick(entry, event)}
+            onClick={(event) => handleRowClick(entry, index, event)}
           >
             <p className="hvv_nums">{String(index + 1).padStart(2, "0")}</p>
             <div className="hvv_information">
@@ -261,7 +274,7 @@ export default function AwardsShowcase({ projects, onOpenProject, active }) {
       {typeof document !== "undefined" &&
         createPortal(
           <div className="jiejoeAwardsCardPortal" aria-hidden="true">
-            <div ref={cardRef} className="home_videos_card">
+            <div ref={cardRef} className="home_videos_card awardPreviewFace">
               <img
                 ref={imgRef}
                 alt=""

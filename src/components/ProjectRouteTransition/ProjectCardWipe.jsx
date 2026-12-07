@@ -6,13 +6,7 @@ const coveredPose = "translate3d(0, 0, 0) rotate(-17deg) scale(1)";
 const fold = "cubic-bezier(.46, .06, .36, 1)";
 const sweep = "cubic-bezier(.42, .05, .4, .98)";
 
-function fitCardToken(sourceCard, token, curtain, previews) {
-  const bounds = sourceCard.getBoundingClientRect();
-  const width = sourceCard.offsetWidth;
-  const height = sourceCard.offsetHeight;
-  if (!width || !height || !bounds.width || !bounds.height) {
-    throw new Error("无法读取收拢后卡牌的位置");
-  }
+function placeToken(bounds, token, curtain) {
   Object.assign(token.style, {
     left: `${bounds.left}px`,
     top: `${bounds.top}px`,
@@ -21,6 +15,16 @@ function fitCardToken(sourceCard, token, curtain, previews) {
   });
   curtain.style.setProperty("--wipe-origin-x", `${bounds.left + (bounds.width - window.innerWidth) / 2}px`);
   curtain.style.setProperty("--wipe-origin-y", `${bounds.top + (bounds.height - window.innerHeight) / 2}px`);
+}
+
+function fitCardToken(sourceCard, token, curtain, previews) {
+  const bounds = sourceCard.getBoundingClientRect();
+  const width = sourceCard.offsetWidth;
+  const height = sourceCard.offsetHeight;
+  if (!width || !height || !bounds.width || !bounds.height) {
+    throw new Error("无法读取收拢后卡牌的位置");
+  }
+  placeToken(bounds, token, curtain);
 
   const sourceStyle = getComputedStyle(sourceCard);
   token.style.fontFamily = sourceStyle.fontFamily;
@@ -35,6 +39,21 @@ function fitCardToken(sourceCard, token, curtain, previews) {
     });
     copyProjectFace(sourceCard, preview);
   }
+}
+
+function fitAwardToken(sourceRow, preview, token, curtain) {
+  const centerX = window.innerWidth / 2;
+  const centerY = window.innerHeight / 2;
+  const width = Math.min(460, window.innerWidth * 0.76, window.innerHeight * 0.73);
+  const height = width * 20 / 32;
+  placeToken({ left: centerX - width / 2, top: centerY - height / 2, width, height }, token, curtain);
+
+  const row = sourceRow.getBoundingClientRect();
+  const x = preview?.x ?? row.left + row.width / 2;
+  const y = preview?.y ?? row.top + row.height / 2;
+  const rotation = preview?.rotation ?? -9;
+  const scale = preview ? preview.width / width : 0.86;
+  return `translate3d(${x - centerX}px, ${y - centerY}px, 0) rotate(${rotation}deg) scale(${scale})`;
 }
 
 function copyProjectFace(sourceCard, preview) {
@@ -60,8 +79,9 @@ export default function ProjectCardWipe({ transition, duration, deckGathered, on
   const cardRef = useRef(null);
   const frontRef = useRef(null);
   const backRef = useRef(null);
+  const award = transition.award;
   const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const ready = reduced || deckGathered;
+  const ready = reduced || Boolean(award) || deckGathered;
 
   useLayoutEffect(() => {
     if (!ready) return;
@@ -99,8 +119,17 @@ export default function ProjectCardWipe({ transition, duration, deckGathered, on
         return;
       }
 
-      fitCardToken(source, token, curtain, [frontRef.current, backRef.current]);
-      fan?.setAttribute("data-route-flipping", "");
+      if (award) {
+        const start = fitAwardToken(source, award.preview, token, curtain);
+        await animate(token, [
+          { transform: start },
+          { transform: "translate3d(0, 0, 0) rotate(0deg) scale(1)" },
+        ], sequence * .39, sweep);
+        if (cancelled) return;
+      } else {
+        fitCardToken(source, token, curtain, [frontRef.current, backRef.current]);
+        fan?.setAttribute("data-route-flipping", "");
+      }
       root.dataset.phase = "flip";
       await animate(card, [
         { transform: "rotateY(0deg)" },
@@ -137,18 +166,24 @@ export default function ProjectCardWipe({ transition, duration, deckGathered, on
       fan?.removeAttribute("data-route-flipping");
       animations.forEach(animation => animation.cancel());
     };
-  }, [duration, onComplete, onMidpoint, ready, reduced, transition]);
+  }, [award, duration, onComplete, onMidpoint, ready, reduced, transition]);
+
+  const face = ref => award ? (
+    <div className="projectCardWipe__awardFace awardPreviewFace">
+      <img src={award.image} alt="" />
+    </div>
+  ) : <div className="projectCardWipe__preview pp-fan" ref={ref} />;
 
   return (
-    <div className="projectCardWipe" ref={rootRef} data-phase="gather" aria-hidden="true">
+    <div className="projectCardWipe" ref={rootRef} data-award={award ? "" : undefined} data-phase="gather" aria-hidden="true">
       <div className="projectCardWipe__curtain" ref={curtainRef} />
       <div className="projectCardWipe__token" ref={tokenRef} inert>
         <div className="projectCardWipe__card" ref={cardRef}>
           <div className="projectCardWipe__face projectCardWipe__front">
-            <div className="projectCardWipe__preview pp-fan" ref={frontRef} />
+            {face(frontRef)}
           </div>
           <div className="projectCardWipe__face projectCardWipe__back">
-            <div className="projectCardWipe__preview pp-fan" ref={backRef} />
+            {face(backRef)}
           </div>
         </div>
       </div>

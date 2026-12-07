@@ -26,7 +26,9 @@
   perspective: max(640px, 55vw);
 }
 
-.projectCardWipe:is([data-phase=flip], [data-phase=cover]) .projectCardWipe__token { visibility: visible; }
+.projectCardWipe:is([data-phase=flip], [data-phase=cover], [data-award][data-phase=gather]) .projectCardWipe__token {
+  visibility: visible;
+}
 
 .projectCardWipe__card {
   position: absolute;
@@ -42,6 +44,11 @@
 
 .projectCardWipe__back {
   transform: rotateY(180deg);
+}
+
+.projectCardWipe__awardFace {
+  position: absolute;
+  inset: 0;
 }
 
 .pp-fan[data-route-flipping] .projectFanCard.isActive { visibility: hidden; }
