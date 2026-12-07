@@ -222,9 +222,17 @@ export default function ShaderTvScene({ isSettled = false, travelRef, screenSlot
   const backdropRef = useRef(null);
   const [visibility, setVisibility] = useState("initial");
   const visible = visibility === "visible";
-  useEffect(() => observeRenderVisibility(backdropRef.current, (next) => {
-    setVisibility(next ? "visible" : "hidden");
-  }), []);
+  useEffect(() => {
+    let hasWebGL;
+    return observeRenderVisibility(backdropRef.current, (next) => {
+      if (next && hasWebGL === undefined) {
+        const context = document.createElement("canvas").getContext("webgl2");
+        hasWebGL = Boolean(context);
+        context?.getExtension("WEBGL_lose_context")?.loseContext();
+      }
+      if (hasWebGL) setVisibility(next ? "visible" : "hidden");
+    });
+  }, []);
 
   useEffect(() => {
     if (!visible) return;

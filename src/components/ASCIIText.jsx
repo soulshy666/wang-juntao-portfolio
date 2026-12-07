@@ -285,7 +285,14 @@ class CanvAscii {
   }
 
   setRenderer() {
-    this.renderer = new THREE.WebGLRenderer({ antialias: false, alpha: true });
+    const canvas = document.createElement("canvas");
+    const context = canvas.getContext("webgl2", { antialias: false, alpha: true });
+    if (!context) {
+      this.textCanvas.canvas.style.objectFit = "contain";
+      this.container.appendChild(this.textCanvas.canvas);
+      return;
+    }
+    this.renderer = new THREE.WebGLRenderer({ canvas, context, antialias: false, alpha: true });
     this.renderer.setPixelRatio(1);
     this.renderer.setClearColor(0x000000, 0);
 
@@ -385,6 +392,7 @@ class CanvAscii {
   dispose() {
     this.disposed = true;
     this.setActive(false);
+    this.textCanvas?.canvas.remove();
     if (this.filter) {
       if (this.filter.domElement.parentNode) {
         this.container.removeChild(this.filter.domElement);
@@ -428,7 +436,7 @@ export default function ASCIIText({
         container.clientHeight,
       );
       await instance.init();
-      if (!disposed) {
+      if (!disposed && instance.filter) {
         if (container.clientWidth && container.clientHeight) instance.setSize(container.clientWidth, container.clientHeight);
         instance.setActive(visible);
       }

@@ -1,48 +1,29 @@
-import { useCallback, useEffect, useRef } from "react";
+import { useEffect, useRef } from "react";
 import { SakugaButton } from "../SakugaUI/SakugaUI";
 import "./FavoriteTimeline.css";
 
 export function FavoriteVideoBackground({ items, activeIndex, isVisible }) {
   const videoRefs = useRef([]);
-  const previousIndexRef = useRef(activeIndex);
-  const previousVisibilityRef = useRef(false);
-
-  const syncPlayback = useCallback(() => {
-    const canPlay = isVisible && !document.hidden;
-    const enteredSection = isVisible && !previousVisibilityRef.current;
-
-    if (!canPlay) {
-      videoRefs.current.forEach((video) => video?.pause());
-      previousVisibilityRef.current = isVisible;
-      return;
-    }
-
-    videoRefs.current.forEach((video, index) => {
-      if (!video) return;
-
-      if (index !== activeIndex) {
-        video.pause();
-        return;
-      }
-
-      if (previousIndexRef.current !== activeIndex || enteredSection || video.ended) {
-        video.currentTime = 0;
-      }
-      video.play().catch(() => {});
-    });
-
-    previousIndexRef.current = activeIndex;
-    previousVisibilityRef.current = isVisible;
-  }, [activeIndex, isVisible]);
 
   useEffect(() => {
+    const video = videoRefs.current[activeIndex];
+    if (!isVisible || !video) return;
+
+    video.defaultPlaybackRate = 1;
+    video.playbackRate = 1;
+
+    function syncPlayback() {
+      if (document.hidden) video.pause();
+      else if (video.paused) video.play().catch(() => {});
+    }
+
     syncPlayback();
     document.addEventListener("visibilitychange", syncPlayback);
     return () => {
       document.removeEventListener("visibilitychange", syncPlayback);
-      videoRefs.current.forEach((video) => video?.pause());
+      video.pause();
     };
-  }, [syncPlayback]);
+  }, [activeIndex, isVisible]);
 
   return (
     <div className="favoriteVideoStage">

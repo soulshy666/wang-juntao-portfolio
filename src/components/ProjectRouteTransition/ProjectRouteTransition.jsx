@@ -1,7 +1,12 @@
 import PixelTransition from "../PixelTransition/PixelTransition";
+import ProjectCardWipe from "./ProjectCardWipe";
 import "./ProjectRouteTransition.css";
 
-export default function ProjectRouteTransition({ transition, settings, onMidpoint, onComplete }) {
+export default function ProjectRouteTransition({ transition, settings, deckGathered, onMidpoint, onComplete }) {
+  if (transition.variant === "card-wipe") {
+    return <ProjectCardWipe transition={transition} duration={settings.animationDuration} deckGathered={deckGathered}
+      onMidpoint={onMidpoint} onComplete={onComplete} />;
+  }
   const scaleX = Math.max(0.02, transition.width / window.innerWidth);
   const scaleY = Math.max(0.02, transition.height / window.innerHeight);
   const direction = transition.direction === "reverse" ? "reverse" : "forward";

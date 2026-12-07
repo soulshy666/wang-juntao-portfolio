@@ -17,6 +17,21 @@
   height: calc(100dvh + clamp(820px, 135svh, 1360px));
 }
 
+.isStudioHero .tvScreenSlot,
+.isStudioHero .tvScreenContent,
+.isStudioHero .tvScreenFrame {
+  background: var(--portfolio-stage);
+}
+
+.isStudioHero .tvScreenContent {
+  filter: none;
+}
+
+.isStudioHero .tvScreenFrame .terminalBackdrop {
+  background: transparent;
+  mix-blend-mode: screen;
+}
+
 .crtStudioActions {
   display: flex;
   flex-wrap: wrap;
@@ -30,10 +45,10 @@
   align-items: center;
   gap: 12px;
   padding: 0 11px 0 0;
-  color: var(--portfolio-stage);
+  color: var(--portfolio-stage-text);
   background: transparent;
   border: 0;
-  border-bottom: 1px solid #35285355;
+  border-bottom: 1px solid color-mix(in srgb, currentColor 34%, transparent);
   text-decoration: none;
   font-size: clamp(14px, 1.25vw, 19px);
   font-family: inherit;
@@ -44,9 +59,9 @@
   transition: transform .25s ease;
 }
 
-.crtStudioExplore:hover, .crtStudioExplore:focus-visible { color: #674b92; }
+.crtStudioExplore:hover, .crtStudioExplore:focus-visible { color: #dfcbff; }
 .crtStudioExplore:hover svg { transform: translateY(3px); }
-.crtStudioExplore:focus-visible { outline: 2px solid var(--portfolio-stage); outline-offset: 4px; }
+.crtStudioExplore:focus-visible { outline: 2px solid currentColor; outline-offset: 4px; }
 
 .isStudioHero:not(.isTvInside) .tvSceneLayer .tvScreenSlot:not([data-projected]) { visibility: hidden; }
 .isStudioHero .tvScreenFrame .heroContent {

@@ -1,0 +1,25 @@
+html.pp-scene-crossfade::view-transition-group(root) {
+  animation-duration: 580ms;
+  animation-timing-function: cubic-bezier(.33,.05,.25,1);
+}
+html.pp-scene-crossfade::view-transition-old(root),
+html.pp-scene-crossfade::view-transition-new(root) {
+  animation-duration: inherit;
+  animation-timing-function: inherit;
+}
+html.pp-scene-crossfade::view-transition {
+  pointer-events: none;
+}
+html.pp-scene-crossfade .portfolioMenu {
+  view-transition-name: pp-navigation;
+}
+html.pp-scene-crossfade::view-transition-group(pp-navigation) {
+  animation-duration: 155ms;
+}
+html.pp-scene-crossfade::view-transition-old(pp-navigation),
+html.pp-scene-crossfade::view-transition-new(pp-navigation) {
+  animation-duration: inherit;
+}
+@media (prefers-reduced-motion: reduce) {
+  html.pp-scene-crossfade::view-transition-group(root) { animation-duration: 0s; }
+}

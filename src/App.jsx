@@ -20,7 +20,7 @@ import {
   UserRound,
   Wand2,
 } from "lucide-react";
-import { useCallback, useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { animate } from "framer-motion";
 import ASCIIText from "./components/ASCIIText";
 import FaultyTerminal from "./components/FaultyTerminal";
@@ -28,8 +28,8 @@ import GooeyNav from "./components/GooeyNav/GooeyNav";
 import PixelGooeyNav from "./components/PixelGooeyNav/PixelGooeyNav";
 import BorderGlow from "./components/BorderGlow/BorderGlow";
 import ProjectDetail from "./components/ProjectDetail/ProjectDetail";
-import ProjectFanStack from "./components/ProjectFanStack/ProjectFanStack";
-import { initialProjectFilter, projectFilterTransition } from "./components/ProjectFanStack/projectFilterTransition";
+import ProjectPackTable from "./components/ProjectPackTable/ProjectPackTable";
+import { transitionToPackTable } from "./components/ProjectPackTable/transitionToPackTable";
 import ProjectRouteTransition from "./components/ProjectRouteTransition/ProjectRouteTransition";
 import FavoriteTimeline, { FavoriteVideoBackground } from "./components/FavoriteTimeline/FavoriteTimeline";
 import VisualEditor from "./components/VisualEditor";
@@ -65,12 +65,12 @@ const PROJECT_ROUTE_FALLBACKS = {
 function sampleProjectRouteColors(project, sourceElement) {
   const fallbackColor = PROJECT_ROUTE_FALLBACKS[project.slug] || "#07040c";
   const fallbackColors = Array(PROJECT_ROUTE_GRID_SIZE ** 2).fill(fallbackColor);
-  const source = sourceElement?.querySelector(project.slug === "balatro-shader" ? "canvas" : "img");
+  const source = sourceElement?.querySelector(project.slug === "balatro-shader" ? "canvas, video" : "img");
 
   if (!source) return fallbackColors;
 
-  const sourceWidth = source.tagName === "IMG" ? source.naturalWidth : source.width;
-  const sourceHeight = source.tagName === "IMG" ? source.naturalHeight : source.height;
+  const sourceWidth = source.naturalWidth || source.videoWidth || source.width;
+  const sourceHeight = source.naturalHeight || source.videoHeight || source.height;
   if (!sourceWidth || !sourceHeight) return fallbackColors;
 
   try {
@@ -467,7 +467,8 @@ const projects = [
     slug: "job-hop-life",
     title: "跳槽人生",
     meta: "TapTap 制造新星 Game Jam / 48H / Roguelike 策略卡牌",
-    period: "2026",
+    period: "48 小时（制造新星 Game Jam）",
+    taptapReleaseDate: "2026-07-13",
     image: "/assets/project-job-hop-life.png",
     demoVideo: "/assets/projects/job-hop-life-demo.mp4",
     feedbackGallery: [
@@ -497,7 +498,8 @@ const projects = [
     slug: "wood-cat",
     title: "木头喵",
     meta: "TapTap 制造 / 主策划",
-    period: "2026.05",
+    period: "2026.05（聚光灯 48 小时挑战）",
+    taptapReleaseDate: "2026-05-31",
     image: "/assets/project-woodcat-web.webp",
     demoVideo: "/assets/projects/wood-cat-demo.mp4",
     feedbackGallery: [
@@ -534,6 +536,7 @@ const projects = [
     title: "神人猎头公司",
     meta: "Solo Developer / AI Agent / 经营模拟",
     period: "2026.06 - 至今",
+    taptapReleaseDate: "2026-06-10",
     image: "/assets/project-agent-web.webp",
     demoVideo: "/assets/projects/headhunter-company-demo.mp4",
     feedbackImage: "/assets/projects/headhunter-feedback.png",
@@ -574,7 +577,8 @@ const projects = [
     slug: "anchor-cat",
     title: "锚了个猫",
     meta: "2026 CIGA / 主题创作 / 第一名",
-    period: "2026",
+    cardMeta: "2026 CIGA / 主题创作",
+    taptapReleaseDate: "2026-07-05",
     image: "/assets/project-anchor-cat.png",
     demoVideo: "/assets/projects/anchor-cat-demo.mp4",
     feedbackGallery: [
@@ -596,6 +600,7 @@ const projects = [
     tag: "COMPETITION",
     featuredBadge: "2026 CIGA 广州万物破元站第一名",
     desc: "2026 CIGA 广州万物破元站第一名作品。围绕主题限制完成创意发散、核心玩法验证与短周期 Demo 交付，突出轻量机制与清晰互动反馈。",
+    cardDesc: "围绕主题限制完成创意发散、核心玩法验证与短周期 Demo 交付，突出轻量机制与清晰互动反馈。",
     contributions: ["参与主题拆解与核心玩法方向确定", "推进短周期 Demo 的规则验证和交互节奏打磨", "整理现场试玩反馈并优化展示版本表达"],
     link: "https://www.taptap.cn/app/881272",
   },
@@ -604,7 +609,7 @@ const projects = [
     link: "https://www.taptap.cn/app/902957",
     title: "苹果怎么往上掉？",
     meta: "策划 / 程序 / 竖屏休闲成长",
-    period: "2026",
+    taptapReleaseDate: "2026-08-09",
     image: "/assets/project-apple-falls-up.webp",
     demoVideo: "/assets/projects/apple-falls-up-demo.mp4",
     tag: "休闲成长",
@@ -655,6 +660,7 @@ const projects = [
     title: "三脚猫行动",
     meta: "网易高校 MINI-GAME / 策划与程序 / 编辑器工具开发",
     period: "2026.08",
+    taptapReleaseDate: "2026-07-27",
     image: "/assets/project-cat-shadow-stealth.webp",
     demoVideo: "/assets/projects/cat-shadow-stealth-demo.mp4",
     tag: "2D 潜行搜打撤",
@@ -696,28 +702,100 @@ const projects = [
     "画面与反馈：使用 JavaScript 与 Canvas 构建像素画面、角色精灵、粒子特效与界面，实现倒流转场、形态变化和音效反馈",
   ],
   },
+  {
+    slug: "dust-break",
+    title: "DustBreak",
+    meta: "TapTap 制造 / 体素街机竞速 / 制作人",
+    taptapReleaseDate: "2026-11-29",
+    image: "/assets/project-dust-break.webp",
+    demoVideo: "/assets/projects/dust-break-demo.mp4",
+    tag: "街机竞速",
+    desc: "在樱雪秘境、湖湾公路等体素赛道与对手竞速。用漂移过弯、氮气冲刺和分岔路线争取更快的圈速，再用比赛奖励升级或解锁车辆。",
+    overviewText: "选车后进入比赛，利用弯道漂移和直道加速缩短圈速，也可以尝试不同的分岔路线。",
+    contributions: ["担任项目制作人，从体素场景的碰撞破坏与街机赛车的漂移加速出发，构思核心竞速体验。"],
+    link: "https://www.taptap.cn/app/1052887",
+    linkLabel: "前往 TapTap 试玩",
+  },
+  {
+    slug: "spinning-vinyl",
+    title: "Spinning Vinyl",
+    meta: "TapTap 制造 / 音游与店铺经营 / 制作人",
+    taptapReleaseDate: "2026-11-08",
+    image: "/assets/project-spinning-vinyl.webp",
+    demoVideo: "/assets/projects/spinning-vinyl-demo.mp4",
+    tag: "音乐节奏 / 模拟经营",
+    desc: "白天跟随节拍刻录唱片，晚上回到音乐商店接待顾客、出售唱片、制作咖啡和甜点。白天的演奏成果会带进晚上的店铺经营。",
+    overviewText: "《回旋唱片》以昼夜分配玩法，白天挑战曲目积累唱片，夜晚打理店铺和顾客订单。",
+    contributions: ["担任项目制作人，参与制作结合节奏刻录与店铺经营的游戏。"],
+    link: "https://www.taptap.cn/app/1015398",
+    linkLabel: "前往 TapTap 试玩",
+  },
+  {
+    slug: "table-football-world-cup",
+    title: "弹弹世界杯：足球全明星",
+    meta: "TapTap 制造 / 回合制足球 / 制作人",
+    taptapReleaseDate: "2026-07-01",
+    image: "/assets/project-table-football-world-cup.webp",
+    demoVideo: "/assets/projects/table-football-world-cup-demo.mp4",
+    tag: "体育 / 回合制策略",
+    desc: "把弹珠碰撞和足球战术放进回合制对战。拖拽球员控制弹射角度与力度，用碰撞传球或射门，再通过阵容搭配和球员专属技能创造得分机会。",
+    overviewText: "拖拽球员可调整方向和力度，松手后让球员碰撞足球。通过射门得分，并在合适的回合使用球员技能。",
+    contributions: ["担任项目制作人，参与制作以弹射碰撞和球队策略为核心的足球对战游戏。"],
+    link: "https://www.taptap.cn/app/876354",
+    linkLabel: "前往 TapTap 试玩",
+  },
+  {
+    slug: "between-poles",
+    title: "两极之间",
+    meta: "TapTap / 太空解谜 / 磁力机制",
+    taptapReleaseDate: "2026-10-20",
+    image: "/assets/project-between-poles.webp",
+    gameplayGallery: [
+      "/assets/project-between-poles.webp",
+      "/assets/projects/between-poles-magnet-board.webp",
+      "/assets/projects/between-poles-platform.webp",
+    ],
+    tag: "太空解谜",
+    desc: "在星球之间探索，利用磁极的吸引和排斥移动磁铁、搭建通路。让圆环滚过悬浮轨道，再借反冲抵达下一颗星球。",
+    overviewText: "从移动一块磁铁开始，逐步尝试组合磁极、连接平台和借反冲穿越空隙。",
+    contributions: ["围绕磁力互动制作太空解谜玩法，将磁铁搭桥、圆环滚动和反冲移动串联进星球关卡。"],
+    link: "https://www.taptap.cn/app/985719?os=pc",
+    linkLabel: "前往 TapTap 试玩",
+  },
 ];
 
+const firstProjectCards = ["beast-incarnation", "anchor-cat", "apple-falls-up"];
+const lastProjectCards = ["chrono-chick", "cat-shadow-stealth"];
+const featuredProjectSlugs = new Set([...firstProjectCards, ...lastProjectCards]);
+const projectsBySlug = new Map(projects.map(project => [project.slug, project]));
+
+// The fan wraps, placing the last cards immediately to the left of the first.
+const allProjectCards = [
+  ...firstProjectCards.map(slug => projectsBySlug.get(slug)),
+  ...projects.filter(project => !featuredProjectSlugs.has(project.slug)),
+  ...lastProjectCards.map(slug => projectsBySlug.get(slug)),
+].filter(Boolean);
+
 const PROJECT_FILTERS = [
-  { value: "all", label: "全部作品" },
+  { value: "all", label: "全部作品", items: allProjectCards },
   {
     value: "jam",
     label: "Game Jam",
     slugs: ["beast-incarnation", "job-hop-life", "wood-cat", "anchor-cat", "chrono-chick"],
   },
   {
-    value: "indie",
-    label: "独立与赛事",
-    slugs: ["cat-shadow-stealth", "headhunter-company", "apple-falls-up", "endless-rush-hour"],
+    value: "taptap",
+    label: "TapTap",
+    items: projects.filter(project => project.link?.startsWith("https://www.taptap.cn/app/")),
   },
   {
     value: "recreation",
     label: "技术复刻",
     slugs: ["chibi-valorant", "balatro-shader", "ue5-jett-3c"],
   },
-].map(({ value, label, slugs }) => ({
+].map(({ value, label, slugs, items }) => ({
   value, label,
-  items: slugs ? projects.filter((project) => slugs.includes(project.slug)) : projects,
+  items: items ?? (slugs ? projects.filter((project) => slugs.includes(project.slug)) : projects),
 }));
 
 
@@ -1032,20 +1110,24 @@ const navItems = [
 const sectionIndex = { home: 0, awards: 1, internships: 2, projects: 3, favorites: 4, contact: 5 };
 
 function PortfolioApp({
-  initialProjectIndex = 0,
+  initialProjectIndex = -1,
   initialFavoriteIndex = 0,
   isActive = true,
   onOpenProject,
   onOpenFavorite,
   routeTransitionActive = false,
+  detailTransitionActive = false,
+  onDetailGathered,
   visualSettings,
   editorOpen = false,
 }) {
   const [isTvSettled, setIsTvSettled] = useState(false);
   const [isTvInside, setIsTvInside] = useState(true);
   const tvScrollAnimation = useRef(null);
-  const [projectFilter, dispatchProjectFilter] = useReducer(projectFilterTransition, initialProjectFilter);
-  const visibleProjects = PROJECT_FILTERS[projectFilter.displayed].items;
+  const [openedPack, setOpenedPack] = useState(null);
+  const visibleProjects = (PROJECT_FILTERS.find(pack => pack.value === openedPack) ?? PROJECT_FILTERS[0]).items;
+  const hasOpenedPack = openedPack !== null;
+  const projectStops = hasOpenedPack ? visibleProjects.length : 1;
 
   const [activeProjectIndex, setActiveProjectIndex] = useState(() =>
     Math.min(projects.length - 1, Math.max(0, initialProjectIndex)),
@@ -1063,20 +1145,14 @@ function PortfolioApp({
   const strengthsRef = useRef(null);
   const activitiesRef = useRef(null);
   const internshipsRef = useRef(null);
-  const awardsRevealed = useRef(false);
   const syncScrollRef = useRef(null);
-  const handleAwardsReveal = useCallback((visible) => {
-    if (awardsRevealed.current === visible) return;
-    awardsRevealed.current = visible;
-    syncScrollRef.current?.();
-  }, []);
   const contactRef = useRef(null);
   const terminalSettings = visualSettings.terminal;
   const asciiSettings = visualSettings.ascii;
   const screenSettings = visualSettings.screen;
   const heroSettings = visualSettings.hero;
   const glowSettings = visualSettings.glow;
-  const balatroSettings = visualSettings.balatro;
+
   const glowProps = {
     edgeSensitivity: glowSettings.edgeSensitivity,
     backgroundColor: glowSettings.backgroundColor,
@@ -1103,11 +1179,12 @@ function PortfolioApp({
     const returnToProjects = new URLSearchParams(window.location.search).get("return") === "projects";
     if (hash === "#projects" || returnToProjects) {
       const index = visibleProjects.indexOf(projects[initialProjectIndex]);
-      if (index < 0 && projectFilter.displayed !== 0) {
-        dispatchProjectFilter({ type: "reset", index: 0 });
+      if (initialProjectIndex >= 0 && (!openedPack || index < 0)) {
+        const category = PROJECT_FILTERS.slice(1).find(pack => pack.items.includes(projects[initialProjectIndex]));
+        setOpenedPack(category?.value ?? "all");
         return;
       }
-      scrollToItem(projectsRef.current, visibleProjects.length, Math.max(0, index), true);
+      scrollToItem(projectsRef.current, projectStops, Math.max(0, index), true);
       if (returnToProjects) window.history.replaceState(null, "", "/#projects");
     } else if (hash === "#strengths") {
       scrollToItem(strengthsRef.current, favoriteGameModules.length, initialFavoriteIndex, true);
@@ -1115,7 +1192,7 @@ function PortfolioApp({
       scrollToPosition(document.getElementById(hash.slice(1)).offsetTop, true);
     }
     restoredRef.current = true;
-  }, [isActive, initialProjectIndex, initialFavoriteIndex, projectFilter.displayed, visibleProjects]);
+  }, [isActive, initialProjectIndex, initialFavoriteIndex, openedPack, projectStops, visibleProjects]);
 
   useLayoutEffect(() => {
     if (!isActive) return;
@@ -1127,63 +1204,50 @@ function PortfolioApp({
     const footer = contactRef.current;
     let layout;
     const backdrop = backdropRef.current;
-    const page = backdrop.parentElement;
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
-    let backdropScene, fadeFrame;
     let lastSettled, lastInside, lastTagOpacity, lastNav, lastProject, lastFavorite;
-    let lastDepth, lastVideoOpacity, lastTone, lastVideoVisible;
+    let lastVideoOpacity, lastVideoVisible;
     let lastInternshipProgress;
+    let favoriteFadeFrame = 0;
+    let lastFavoriteFadeTime = 0;
+    let favoriteOpacityTarget = 0;
+    let atFavoriteEntrance = false;
+    let projectUnderlayAvailable = false;
 
-    const paintBackdrop = (depth, videoOpacity) => {
-      if (depth !== lastDepth) {
-        backdrop.style.setProperty("--ink-level", String(depth));
-        lastDepth = depth;
+    const paintFavoriteOpacity = (opacity) => {
+      if (opacity !== lastVideoOpacity) {
+        backdrop.style.setProperty("--game-opacity", String(opacity));
+        backdrop.toggleAttribute("data-covered", opacity === 1);
+        lastVideoOpacity = opacity;
       }
-      // Switch foreground ink at the luminance crossover while the surface keeps fading.
-      const tone = depth < .20 ? "paper" : depth < .585 ? "dim-paper" : depth < .76 ? "dim-ink" : "ink";
-      if (tone !== lastTone) {
-        page.dataset.tone = tone;
-        lastTone = tone;
-      }
-      if (videoOpacity !== lastVideoOpacity) {
-        backdrop.style.setProperty("--game-opacity", String(videoOpacity));
-        backdrop.toggleAttribute("data-covered", videoOpacity === 1);
-        lastVideoOpacity = videoOpacity;
-      }
-      if ((videoOpacity > 0) !== lastVideoVisible) {
-        lastVideoVisible = videoOpacity > 0;
-        setFavoriteVideoVisible(lastVideoVisible);
-      }
+      backdrop.toggleAttribute("data-project-handoff",
+        hasOpenedPack && ((atFavoriteEntrance && opacity < 1) || (projectUnderlayAvailable && opacity > 0)));
     };
 
-    const showBackdrop = (scene) => {
-      if (scene === backdropScene) return;
-      const firstPaint = backdropScene === undefined;
-      const enteringAwards = backdropScene === sectionIndex.home && scene === sectionIndex.awards;
-      const fadeDuration = enteringAwards ? 480 : 760;
-      backdropScene = scene;
-      if (scene !== sectionIndex.awards) backdrop.toggleAttribute("data-tv-paper", scene === sectionIndex.home);
-      cancelAnimationFrame(fadeFrame);
-      const depth = scene === sectionIndex.awards || scene >= sectionIndex.favorites ? 1 : 0;
-      const video = scene === sectionIndex.favorites ? 1 : 0;
-      if (firstPaint || reducedMotion.matches) {
-        paintBackdrop(depth, video);
+    const fadeFavoriteBackdrop = (now) => {
+      favoriteFadeFrame = 0;
+      const elapsed = Math.min(64, Math.max(0, now - lastFavoriteFadeTime));
+      lastFavoriteFadeTime = now;
+      const opacity = favoriteOpacityTarget + (lastVideoOpacity - favoriteOpacityTarget) * Math.exp(-elapsed / 105);
+      const settled = Math.abs(opacity - favoriteOpacityTarget) < 0.004;
+      paintFavoriteOpacity(settled ? favoriteOpacityTarget : opacity);
+      if (!settled) favoriteFadeFrame = requestAnimationFrame(fadeFavoriteBackdrop);
+    };
+
+    const syncFavoriteOpacity = (target) => {
+      favoriteOpacityTarget = target;
+      if (lastVideoOpacity === undefined || reducedMotion.matches
+        || document.documentElement.classList.contains("pp-scene-crossfade")) {
+        cancelAnimationFrame(favoriteFadeFrame);
+        favoriteFadeFrame = 0;
+        paintFavoriteOpacity(target);
         return;
       }
-      const startDepth = lastDepth;
-      const startVideo = lastVideoOpacity;
-      const started = performance.now();
-      const fade = (now) => {
-        const t = Math.max(0, Math.min(1, (now - started) / fadeDuration));
-        if (t === 1 || reducedMotion.matches) {
-          paintBackdrop(depth, video);
-          return;
-        }
-        const eased = enteringAwards ? 1 - (1 - t) ** 2 : t * t * (3 - 2 * t);
-        paintBackdrop(startDepth + (depth - startDepth) * eased, startVideo + (video - startVideo) * eased);
-        fadeFrame = requestAnimationFrame(fade);
-      };
-      fadeFrame = requestAnimationFrame(fade);
+      paintFavoriteOpacity(lastVideoOpacity);
+      if (!favoriteFadeFrame && target !== lastVideoOpacity) {
+        lastFavoriteFadeTime = performance.now();
+        favoriteFadeFrame = requestAnimationFrame(fadeFavoriteBackdrop);
+      }
     };
 
     const sectionAt = (position) => position >= layout.footerTop ? sectionIndex.contact
@@ -1195,11 +1259,20 @@ function PortfolioApp({
     const syncScroll = () => {
       const y = window.scrollY;
       const atEnd = y >= layout.scrollLimit - 1;
-      const firstVisible = sectionAt(y + 1);
-      const lastVisible = sectionAt(y + layout.viewportHeight - 1);
-      const scene = firstVisible === sectionIndex.home ? Number(awardsRevealed.current)
-        : Math.min(lastVisible, Math.max(firstVisible, backdropScene ?? firstVisible));
-      showBackdrop(atEnd ? sectionIndex.contact : scene);
+      const footerEntry = layout.footerTop - layout.viewportHeight;
+      const footerSettled = Math.min(layout.footerTop, layout.scrollLimit);
+      const favoriteEntry = (y + layout.viewportHeight - layout.favoritesTop) / layout.viewportHeight;
+      const favoriteExit = (footerSettled - y) / Math.max(1, footerSettled - footerEntry);
+      const favoriteCoverage = Math.max(0, Math.min(1, favoriteEntry, favoriteExit));
+      const videoOpacity = favoriteCoverage * favoriteCoverage * (3 - 2 * favoriteCoverage);
+      atFavoriteEntrance = favoriteEntry > 0 && favoriteExit >= 1;
+      projectUnderlayAvailable = y >= layout.projectsTop && y < layout.favoritesTop;
+      syncFavoriteOpacity(videoOpacity);
+      const videoVisible = favoriteCoverage >= (lastVideoVisible ? 0.08 : 0.18);
+      if (videoVisible !== lastVideoVisible) {
+        lastVideoVisible = videoVisible;
+        setFavoriteVideoVisible(videoVisible);
+      }
       const internshipProgress = Math.max(0, Math.min(1,
         (y + layout.viewportHeight - layout.internshipsTop) / layout.internshipEntrance));
       if (internshipProgress !== lastInternshipProgress) {
@@ -1232,7 +1305,7 @@ function PortfolioApp({
         lastNav = nav;
         setActiveNavIndex(nav);
       }
-      const project = Math.min(visibleProjects.length - 1, Math.max(0, Math.round((y - layout.projectsTop) / layout.projectStep)));
+      const project = Math.min(projectStops - 1, Math.max(0, Math.round((y - layout.projectsTop) / layout.projectStep)));
       if (project !== lastProject) {
         lastProject = project;
         setActiveProjectIndex(project);
@@ -1255,7 +1328,7 @@ function PortfolioApp({
         projectsTop: projectsSection.offsetTop,
         favoritesTop: favorites.offsetTop,
         footerTop: footer.offsetTop,
-        projectStep: Math.max(1, pinnedStride(projectsSection, visibleProjects.length)),
+        projectStep: Math.max(1, pinnedStride(projectsSection, projectStops)),
         favoriteStep: Math.max(1, pinnedStride(favorites, favoriteGameModules.length)),
         viewportHeight: window.innerHeight,
         scrollLimit: document.documentElement.scrollHeight - window.innerHeight,
@@ -1271,13 +1344,13 @@ function PortfolioApp({
     reducedMotion.addEventListener("change", syncScroll);
     return () => {
       syncScrollRef.current = null;
-      cancelAnimationFrame(fadeFrame);
+      cancelAnimationFrame(favoriteFadeFrame);
       observer.disconnect();
       window.removeEventListener("resize", measure);
       window.removeEventListener("scroll", syncScroll);
       reducedMotion.removeEventListener("change", syncScroll);
     };
-  }, [editorOpen, isActive, visibleProjects.length]);
+  }, [editorOpen, hasOpenedPack, isActive, projectStops]);
 
   useEffect(() => {
     if (!isActive) return;
@@ -1308,7 +1381,15 @@ function PortfolioApp({
   const navigateFromNav = (hash) => {
     tvScrollAnimation.current?.stop();
     const section = document.getElementById(hash.slice(1));
-    if (section) scrollToPosition(section.offsetTop);
+    if (!section) return;
+    if (hash === "#projects" && Math.abs(section.getBoundingClientRect().top) > 2) {
+      transitionToPackTable(() => {
+        scrollToPosition(section.offsetTop, true);
+        syncScrollRef.current?.();
+      });
+    } else {
+      scrollToPosition(section.offsetTop);
+    }
   };
 
   const navigateToSection = (hash) => {
@@ -1327,19 +1408,18 @@ function PortfolioApp({
     } else if (index >= visibleProjects.length) {
       navigateFromNav("#strengths");
     } else {
-      scrollToItem(projectsRef.current, visibleProjects.length, index);
+      // An arrow selects exactly one card. Keep the pinned scroll position in sync
+      // before the card can be clicked, including when wrapping to the first one.
+      scrollToItem(projectsRef.current, visibleProjects.length, index, true);
+      setActiveProjectIndex(index);
     }
   };
 
-  const handleProjectFilterChange = (index) => {
-    const immediate = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    dispatchProjectFilter({
-      type: immediate ? "reset" : "select",
-      index,
-      cardIndex: projectFilter.phase === "idle" ? activeProjectIndex : projectFilter.cardIndex,
-    });
+  const revealPack = useCallback((key) => {
+    setOpenedPack(key);
+    setActiveProjectIndex(0);
     scrollToPosition(projectsRef.current.offsetTop, true);
-  };
+  }, []);
 
   const selectFavorite = (index) => {
     scrollToItem(strengthsRef.current, favoriteGameModules.length, index);
@@ -1348,6 +1428,17 @@ function PortfolioApp({
   const openProjectDetails = (project, sourceElement) => {
     if (routeTransitionActive) return;
 
+    if (sourceElement?.closest("#projects")) {
+      if (window.location.hash !== "#projects") {
+        window.history.replaceState(window.history.state, "", `${window.location.pathname}${window.location.search}#projects`);
+      }
+      onOpenProject?.({
+        slug: project.slug,
+        sourceElement,
+        variant: "card-wipe",
+      });
+      return;
+    }
     const rect = sourceElement?.getBoundingClientRect();
     const pixelColors = sampleProjectRouteColors(project, sourceElement);
     onOpenProject?.({
@@ -1367,6 +1458,7 @@ function PortfolioApp({
     <main
       className={`portfolioPage${isActive ? "" : " portfolioRouteHidden"}`}
       aria-hidden={!isActive}
+      inert={routeTransitionActive}
     >
       <div className="portfolioBackdrop" ref={backdropRef} aria-hidden="true">
         <div className="portfolioContours__field" />
@@ -1464,45 +1556,17 @@ function PortfolioApp({
           </aside>
         </div>
       </section>
-      <section ref={activitiesRef} className="activitySection pageSection" id="activities">
-        <AwardsShowcase projects={projects} onOpenProject={openProjectDetails} active={isActive}
-          onRevealChange={handleAwardsReveal} />
+      <section ref={activitiesRef} className="activitySection pageSection" id="activities" aria-labelledby="awards-title">
+        <AwardsShowcase projects={projects} onOpenProject={openProjectDetails} active={isActive} />
       </section>
       <Internships sectionRef={internshipsRef} />
 
-      <section
-        ref={projectsRef}
-        className="projectFanSection pageSection"
-        id="projects"
-        style={{ "--project-count": visibleProjects.length }}
-      >
-        <div className="projectFanSticky">
-          <div className="projectFanHeading">
-            <div>
-              <p>Selected Work</p>
-              <h2>游戏项目</h2>
-            </div>
-            <div className="projectFilters" role="radiogroup" aria-label="项目类型筛选">
-              {PROJECT_FILTERS.map(({ value, label, items }, index) => (
-                <label key={value} className="projectFilter">
-                  <input type="radio" name="project-category" value={value}
-                    checked={index === projectFilter.selected} onChange={() => handleProjectFilterChange(index)}
-                    aria-label={`${label}，${items.length} 个项目`} />
-                  <span>{label}<sup>{items.length}</sup></span>
-                </label>
-              ))}
-            </div>
-          </div>
-          <ProjectFanStack
-            items={visibleProjects}
-            activeIndex={projectFilter.phase === "idle" ? activeProjectIndex : projectFilter.cardIndex}
-            filterPhase={projectFilter.phase}
-            onFilterPhaseComplete={(phase) => dispatchProjectFilter({ type: "finished", phase })}
-            onChange={selectProject}
-            onOpenProject={openProjectDetails}
-            balatroSettings={balatroSettings}
-          />
-        </div>
+      <section ref={projectsRef} className="pp-section pageSection" id="projects"
+        style={{ "--project-count": projectStops }} aria-label="游戏项目">
+        <ProjectPackTable packs={PROJECT_FILTERS} openedKey={openedPack} cardIndex={activeProjectIndex}
+          onReveal={revealPack} onChange={selectProject} onOpen={openProjectDetails} active={isActive}
+          detailTransitionActive={detailTransitionActive} onDetailGathered={onDetailGathered}
+          backdropRef={backdropRef} balatroSettings={visualSettings.balatro}/>
       </section>
 
       <FavoriteTimeline
@@ -1707,14 +1771,16 @@ function App() {
   const [projectSlug, setProjectSlug] = useState(initialProjectSlug);
   const [favoriteSlug, setFavoriteSlug] = useState(initialFavoriteSlug);
   const [projectRouteTransition, setProjectRouteTransition] = useState(null);
+  const [projectDeckGathered, setProjectDeckGathered] = useState(false);
   const [returnProjectIndex, setReturnProjectIndex] = useState(() =>
-    Math.max(0, projects.findIndex((project) => project.slug === initialProjectSlug)),
+    projects.findIndex((project) => project.slug === initialProjectSlug),
   );
   const [returnFavoriteIndex, setReturnFavoriteIndex] = useState(() =>
     Math.max(0, favoriteGameModules.findIndex((favorite) => favorite.slug === initialFavoriteSlug)),
   );
   const selectedProject = projects.find((project) => project.slug === projectSlug);
   const selectedFavorite = favoriteGameModules.find((favorite) => favorite.slug === favoriteSlug);
+  const detailTransitionActive = projectRouteTransition?.variant === "card-wipe";
   const visualSettings = draftVisualSettings || savedVisualSettings;
 
   useLayoutEffect(() => {
@@ -1763,20 +1829,27 @@ function App() {
 
   useEffect(() => {
     const syncRoute = () => {
-      setProjectRouteTransition(null);
-      setProjectSlug(new URLSearchParams(window.location.search).get("project"));
-      setFavoriteSlug(new URLSearchParams(window.location.search).get("favorite"));
+      const params = new URLSearchParams(window.location.search);
+      const nextProject = params.get("project");
+      const update = () => {
+        setProjectRouteTransition(null);
+        setProjectSlug(nextProject);
+        setFavoriteSlug(params.get("favorite"));
+      };
+      if (projectSlug && !nextProject && window.location.hash === "#projects") transitionToPackTable(update);
+      else update();
     };
 
     window.addEventListener("popstate", syncRoute);
     return () => window.removeEventListener("popstate", syncRoute);
-  }, []);
+  }, [projectSlug]);
 
   const openProject = (transition) => {
     if (projectRouteTransition) return;
 
     const projectIndex = projects.findIndex((project) => project.slug === transition.slug);
     setReturnProjectIndex(Math.max(0, projectIndex));
+    setProjectDeckGathered(false);
     setProjectRouteTransition(transition);
   };
 
@@ -1800,40 +1873,35 @@ function App() {
     if (!selectedProject || projectRouteTransition) return;
 
     const projectIndex = projects.findIndex((project) => project.slug === selectedProject.slug);
-
-    setReturnProjectIndex(Math.max(0, projectIndex));
-    setProjectRouteTransition({
-      slug: selectedProject.slug,
-      image: null,
-      backgroundColor: "#000000",
-      pixelColors: Array(PROJECT_ROUTE_GRID_SIZE ** 2).fill("#000000"),
-      direction: "reverse",
-      left: 0,
-      top: 0,
-      width: window.innerWidth,
-      height: window.innerHeight,
+    transitionToPackTable(() => {
+      setReturnProjectIndex(Math.max(0, projectIndex));
+      window.history.replaceState(null, "", "/#projects");
+      setProjectSlug(null);
     });
   };
 
-  const handleRouteTransitionMidpoint = (transition) => {
-    if (transition.direction === "reverse") {
-      window.history.replaceState(null, "", "/#projects");
-      setProjectSlug(null);
-      return;
-    }
-
+  const handleRouteTransitionMidpoint = useCallback((transition) => {
+    // The project list restores by card index on Back. Browser hash scrolling
+    // would otherwise move the pinned deck to its first card after popstate.
+    const restoration = window.history.scrollRestoration;
+    if (window.location.hash === "#projects") window.history.scrollRestoration = "manual";
+    window.history.pushState(null, "", `/?project=${encodeURIComponent(transition.slug)}`);
+    window.history.scrollRestoration = restoration;
     const root = document.documentElement;
     const previousScrollBehavior = root.style.scrollBehavior;
     root.style.scrollBehavior = "auto";
     window.scrollTo(0, 0);
     root.style.scrollBehavior = previousScrollBehavior;
-    window.history.pushState(null, "", `/?project=${encodeURIComponent(transition.slug)}`);
     setProjectSlug(transition.slug);
-  };
+  }, []);
 
-  const handleRouteTransitionComplete = () => {
+  const handleRouteTransitionComplete = useCallback(() => {
     setProjectRouteTransition(null);
-  };
+  }, []);
+
+  const handleDetailGathered = useCallback(() => {
+    setProjectDeckGathered(true);
+  }, []);
 
   return (
     <>
@@ -1845,6 +1913,8 @@ function App() {
         onOpenProject={openProject}
         onOpenFavorite={openFavorite}
         routeTransitionActive={Boolean(projectRouteTransition)}
+        detailTransitionActive={detailTransitionActive}
+        onDetailGathered={handleDetailGathered}
         visualSettings={visualSettings}
         editorOpen={editorOpen}
       />
@@ -1852,7 +1922,8 @@ function App() {
         <ProjectDetail
           project={selectedProject}
           onBack={returnToProjects}
-          animateText={!projectRouteTransition}
+          animateText={!projectRouteTransition || detailTransitionActive}
+          inert={detailTransitionActive}
           visualSettings={visualSettings}
         />
       )}
@@ -1860,6 +1931,7 @@ function App() {
       {projectRouteTransition && (
         <ProjectRouteTransition
           transition={projectRouteTransition}
+          deckGathered={projectDeckGathered}
           settings={visualSettings.transition}
           onMidpoint={handleRouteTransitionMidpoint}
           onComplete={handleRouteTransitionComplete}

@@ -34,8 +34,11 @@
 }
 
 .sakugaToastDock sakuga-toast {
-  pointer-events: auto;
   width: 340px;
+}
+
+.sakugaToastDock sakuga-toast::part(close) {
+  pointer-events: auto;
 }
 
 .sakugaToastDock sakuga-toast::part(toast) {

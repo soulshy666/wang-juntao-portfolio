@@ -36,6 +36,7 @@ export function SakugaButton({
   size = "md",
   className = "",
   disabled = false,
+  clickMarks = true,
   doneOnClick = false,
   doneDelay = 420,
   toastMessage = "",
@@ -68,6 +69,7 @@ export function SakugaButton({
       rel={rel}
       type={type}
       variant={variant === "secondary" ? "secondary" : undefined}
+      data-click-marks={clickMarks ? undefined : "off"}
       disabled={disabled}
       class={`skBtn skBtn--${size}${className ? ` ${className}` : ""}`}
       aria-label={ariaLabel}

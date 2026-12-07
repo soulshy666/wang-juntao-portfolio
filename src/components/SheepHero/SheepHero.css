@@ -1,0 +1,245 @@
+.sheepHero {
+  --hero-gutter: var(--portfolio-gutter, clamp(18px, 4.2vw, 76px));
+  --hero-accent: #7854c8;
+  --hero-ink: var(--surface-heading, #282139);
+  --hero-rule: color-mix(in srgb, var(--hero-ink) 25%, transparent);
+  --hero-height: max(600px, 100svh);
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  height: var(--hero-height);
+  padding-inline: var(--hero-gutter);
+  overflow: clip;
+  color: var(--hero-ink);
+}
+
+.sheepHero__masthead {
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 17px;
+  height: clamp(65px, 9svh, 90px);
+  border-bottom: 1px solid var(--hero-rule);
+}
+
+.sheepHero__monogram {
+  font: italic 400 clamp(29px, 2.4vw, 40px)/1 ContactCondensed, sans-serif;
+  letter-spacing: -.035em;
+}
+
+.sheepHero__monogram span,
+.sheepHero__intro h1 span {
+  color: var(--hero-accent);
+}
+
+.sheepHero__byline {
+  font-size: 13px;
+  font-weight: 650;
+  letter-spacing: .035em;
+}
+
+.sheepHero__byline span,
+.sheepHero__intro p span {
+  color: var(--hero-accent);
+  padding-inline: .22em;
+}
+
+.sheepHero__spread {
+  position: relative;
+  display: flex;
+  align-items: center;
+  isolation: isolate;
+  min-height: 0;
+}
+
+.sheepHero__intro {
+  z-index: 2;
+  padding: 0 0 3.5vh clamp(0px, 1.4vw, 24px);
+  pointer-events: none;
+}
+
+.sheepHero__intro h1 {
+  margin: 0 0 .14em;
+  font: 900 clamp(72px, 8.8vw, 170px)/1.08 "Microsoft YaHei", "PingFang SC", system-ui, sans-serif;
+  letter-spacing: -.045em;
+}
+
+.sheepHero__intro h1 span {
+  display: inline-block;
+  margin-left: .02em;
+  font: 400 1.1em/.6 ContactCondensed, sans-serif;
+}
+
+.sheepHero__intro p {
+  margin: 0;
+  font-size: clamp(17px, 1.6vw, 29px);
+  font-weight: 650;
+  letter-spacing: .035em;
+}
+
+.sheepHero__projects {
+  display: inline-flex;
+  align-items: center;
+  gap: 1.8em;
+  margin-top: clamp(28px, 4.3vh, 55px);
+  padding: .75em 1.15em .8em 1.35em;
+  border-radius: 999px;
+  background: #30253f;
+  color: #fffaf1;
+  font-size: 15px;
+  font-weight: 680;
+  pointer-events: auto;
+  transition: background-color .18s;
+}
+
+.sheepHero__projects:hover { background-color: #6646a2; }
+.sheepHero a:focus-visible, .sheepHero__toggle input:focus-visible + span {
+  outline: 3px solid var(--hero-accent);
+  outline-offset: 4px;
+}
+
+.sheepHero__art {
+  position: absolute;
+  right: clamp(6px, 3vw, 80px);
+  bottom: 0;
+  z-index: 1;
+  width: min(62vw, calc(var(--hero-height) - clamp(65px, 9svh, 90px) - 68px), 1000px);
+  aspect-ratio: 1;
+  cursor: crosshair;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: pan-y pinch-zoom;
+}
+
+.sheepPortrait, .sheepPortrait__poster, .sheepPortrait__canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  user-select: none;
+  -webkit-user-select: none;
+  pointer-events: none;
+}
+
+.sheepHero__orbit {
+  position: absolute;
+  width: min(64vw, 1070px);
+  aspect-ratio: 2.05;
+  top: 44%;
+  right: -3%;
+  border: 1px solid color-mix(in srgb, var(--hero-accent) 38%, transparent);
+  border-radius: 50%;
+  transform: translateY(-42%) rotate(-26deg);
+  pointer-events: none;
+}
+
+.sheepHero__orbit i {
+  position: absolute;
+  left: 14.65%;
+  top: 14.65%;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--hero-accent);
+  transform: translate(-50%, -50%);
+}
+
+.sheepHero__bar {
+  z-index: 2;
+  min-height: 68px;
+  border-top: 1px solid var(--hero-rule);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.sheepHero__scroll, .sheepHero__hint, .sheepHero__toggleFace {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.sheepHero__scroll { min-height: 44px; }
+.sheepHero__scroll span {
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--hero-rule);
+  width: 29px;
+  height: 29px;
+  border-radius: 50%;
+}
+
+.sheepHero__hint { color: var(--surface-caption); }
+.sheepHero__toggle { position: relative; cursor: pointer; }
+.sheepHero__toggle input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+  overflow: hidden;
+}
+.sheepHero__toggleFace { min-height: 44px; border-radius: 6px; }
+.sheepHero__toggleFace i {
+  position: relative;
+  width: 29px;
+  height: 17px;
+  border: 1px solid var(--hero-rule);
+  border-radius: 999px;
+}
+.sheepHero__toggleFace i::before {
+  content: "";
+  position: absolute;
+  left: 3px;
+  top: 3px;
+  width: 9px;
+  height: 9px;
+  background: var(--hero-ink);
+  border-radius: 50%;
+  transition: transform .18s;
+}
+.sheepHero__toggle input:checked + span i { background: var(--hero-accent); border-color: var(--hero-accent); }
+.sheepHero__toggle input:checked + span i::before { background: white; transform: translateX(12px); }
+
+@media (max-width: 1080px) and (max-aspect-ratio: 1/1) {
+  .sheepHero {
+    --hero-height: max(568px, 100svh);
+    --portrait-size: min(100vw, calc(var(--hero-height) - 260px), 820px);
+  }
+  .sheepHero__masthead { height: 64px; }
+  .sheepHero__spread {
+    align-items: flex-start;
+    flex-direction: column;
+    justify-content: center;
+    padding-bottom: var(--portrait-size);
+  }
+  .sheepHero__intro { position: relative; padding: 4px 0 0; }
+  .sheepHero__intro h1 { font-size: clamp(58px, min(20vw, 10svh), 108px); }
+  .sheepHero__intro p { font-size: clamp(16px, 3.5vw, 22px); }
+  .sheepHero__projects { margin-top: 14px; padding: .5em .95em; font-size: 13px; gap: 1em; }
+  .sheepHero__art {
+    width: var(--portrait-size);
+    right: 50%;
+    transform: translateX(50%);
+  }
+  .sheepHero__orbit { width: 109%; right: -11%; top: 66%; }
+  .sheepHero__bar { min-height: 54px; }
+  .sheepHero__hint { display: none; }
+}
+
+@media (max-height: 510px) and (orientation: landscape) {
+  .sheepHero { --hero-height: max(320px, 100svh); }
+  .sheepHero__masthead, .sheepHero__bar { min-height: 42px; height: 42px; }
+  .sheepHero__intro { padding-bottom: 0; }
+  .sheepHero__intro h1 { font-size: clamp(56px, 8vw, 88px); }
+  .sheepHero__art { width: min(53vw, calc(var(--hero-height) - 84px)); }
+  .sheepHero__projects { margin-top: 16px; }
+}
+@media (hover: none) { .sheepHero__hint { visibility: hidden; } }
+@media (prefers-reduced-motion: reduce) {
+  .sheepHero__projects, .sheepHero__toggleFace i::before { transition: none; }
+}

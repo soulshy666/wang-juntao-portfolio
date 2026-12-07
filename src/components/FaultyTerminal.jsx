@@ -292,7 +292,13 @@ export default function FaultyTerminal({
     const container = containerRef.current;
     if (!container) return undefined;
 
-    const renderer = new Renderer({ dpr });
+    let renderer;
+    try {
+      renderer = new Renderer({ dpr });
+    } catch {
+      // The portfolio and its Canvas 2D project table also run without WebGL.
+      return;
+    }
     const gl = renderer.gl;
     gl.clearColor(0, 0, 0, 1);
 

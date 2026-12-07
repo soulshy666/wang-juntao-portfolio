@@ -79,46 +79,18 @@ body {
   --genga-paper: var(--portfolio-paper);
   --genga-paper-warm: #e9e1f1;
   --genga-muted: #5c5167;
-  --surface-heading: var(--portfolio-stage);
-  --surface-caption: var(--genga-muted);
-  isolation: isolate;
-  background-color: var(--portfolio-paper);
-}
-
-.portfolioPage[data-tone="dim-paper"] {
-  --surface-heading: #060411;
-  --surface-caption: #060411;
-}
-
-.portfolioPage[data-tone="dim-ink"] {
-  --surface-heading: #fff;
-  --surface-caption: #fff;
-}
-
-.portfolioPage[data-tone="ink"] {
   --surface-heading: var(--portfolio-stage-text);
   --surface-caption: var(--portfolio-stage-muted);
+  isolation: isolate;
+  background-color: var(--portfolio-stage);
 }
 
-/* One palette for the entire viewport. Both surfaces crossfade by the same amount. */
 .portfolioBackdrop {
   position: fixed;
   inset: 0;
   overflow: hidden;
   z-index: -1;
   pointer-events: none;
-  background-color: var(--portfolio-paper);
-}
-
-.portfolioBackdrop::before,
-.portfolioContours__field::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  opacity: var(--ink-level, 0);
-}
-
-.portfolioBackdrop::before {
   background-color: var(--portfolio-stage);
 }
 
@@ -126,20 +98,8 @@ body {
   position: absolute;
   inset: -8%;
   mask: url("./components/portfolio-contours.svg") center / cover no-repeat;
-  background-color: #ded7d0;
-  animation: portfolioContourDrift 23s ease-in-out infinite alternate;
-}
-
-.portfolioContours__field::before {
   background-color: #41364d;
-}
-
-.portfolioBackdrop[data-tv-paper] {
-  background-color: #f3f1fc;
-}
-
-.portfolioBackdrop[data-tv-paper] .portfolioContours__field {
-  background-color: #d5cfe5;
+  animation: portfolioContourDrift 23s ease-in-out infinite alternate;
 }
 
 @keyframes portfolioContourDrift {

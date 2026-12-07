@@ -1,4 +1,4 @@
-import { ArrowUpRight, Award, Maximize2, MessageSquareText, Play, ScrollText, X } from "lucide-react";
+import { ArrowUpRight, Award, Images, Maximize2, MessageSquareText, Play, ScrollText, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import UnityGameEmbed from "../UnityGameEmbed/UnityGameEmbed";
@@ -7,21 +7,34 @@ import "./ProjectPaperStack.css";
 
 function getProjectPapers(project) {
   const featuredAwards = project.featuredAwards || (project.featuredBadge ? [project.featuredBadge] : []);
+  const hasGameplayGallery = Boolean(project.gameplayGallery?.length);
 
-  if (project.pendingDetails || project.overviewText) {
+  if (project.pendingDetails || project.overviewText || hasGameplayGallery) {
     const papers = project.demoVideo || project.pendingDemoVideo ? [{
       id: "demo",
       label: "游戏实机演示视频",
       kicker: "GAMEPLAY VIDEO",
       icon: Play,
       text: project.demoVideo ? "查看项目的核心玩法与实机表现。" : "实机演示视频待补充。",
-    }] : [{
-      id: "overview",
-      label: "项目资料",
-      kicker: "PROJECT ARCHIVE",
-      icon: ScrollText,
-      text: project.overviewText || "项目介绍、实机演示与试玩链接待补充。",
-    }];
+    }] : [];
+    if (hasGameplayGallery) {
+      papers.push({
+        id: "gameplay",
+        label: "实机截图",
+        kicker: "GAMEPLAY SCREENSHOTS",
+        icon: Images,
+        text: project.overviewText,
+      });
+    }
+    if (!papers.length) {
+      papers.push({
+        id: "overview",
+        label: "项目资料",
+        kicker: "PROJECT ARCHIVE",
+        icon: ScrollText,
+        text: project.overviewText || "项目介绍、实机演示与试玩链接待补充。",
+      });
+    }
     if (project.editorGallery?.length) {
       papers.push({ id: "editors", label: "编辑器展示", kicker: "IN-GAME EDITORS", icon: ScrollText });
     }
@@ -187,7 +200,10 @@ export default function ProjectPaperStack({ project }) {
           const isDemoPaper = paper.id === "demo";
           const isPlayablePaper = paper.id === "playable";
           const feedbackGallery = Array.isArray(project.feedbackGallery) ? project.feedbackGallery : [];
-          const isFeedbackImagePaper = paper.id === "feedback" && Boolean(project.feedbackImage || feedbackGallery.length);
+          const isGameplayPaper = paper.id === "gameplay";
+          const gallery = isGameplayPaper ? project.gameplayGallery : feedbackGallery;
+          const isImagePaper = isGameplayPaper || (paper.id === "feedback" && Boolean(project.feedbackImage || gallery.length));
+          const imagePaperText = isGameplayPaper ? paper.text : project.feedbackText || paper.text;
           const paperExternalLink = paper.id === "notes" ? project.breakdownLink : null;
           const demoVideo = isDemoPaper ? project.demoVideo : null;
           const isVideoLoaded = Boolean(demoVideo && loadedDemo === project.slug);
@@ -195,7 +211,7 @@ export default function ProjectPaperStack({ project }) {
 
           return (
             <article
-              className={`projectPaper${isActive ? " isActive" : ""}${isDemoPaper ? " projectPaper--media" : ""}${isPlayablePaper ? " projectPaper--playable" : ""}${isFeedbackImagePaper ? " projectPaper--feedbackImage" : ""}${paper.id === "awards" ? " projectPaper--awards" : ""}${feedbackGallery.length ? " projectPaper--feedbackGallery" : ""}`}
+              className={`projectPaper${isActive ? " isActive" : ""}${isDemoPaper ? " projectPaper--media" : ""}${isPlayablePaper ? " projectPaper--playable" : ""}${isImagePaper ? " projectPaper--feedbackImage" : ""}${paper.id === "awards" ? " projectPaper--awards" : ""}${gallery.length ? " projectPaper--feedbackGallery" : ""}`}
               style={{ "--paper-offset": offset }}
               key={`${project.slug}:${paper.id}`}
               aria-label={paper.label}
@@ -228,31 +244,34 @@ export default function ProjectPaperStack({ project }) {
                   <div className="projectPaperPlayable">
                     <UnityGameEmbed autoStart active compact />
                   </div>
-                ) : isFeedbackImagePaper ? (
+                ) : isImagePaper ? (
                   <>
                     <div className="projectPaperMediaTitle">
                       <Icon size={24} strokeWidth={1.8} aria-hidden="true" />
-                      <h3>{project.feedbackMetric || paper.label}</h3>
+                      <h3>{isGameplayPaper ? paper.label : project.feedbackMetric || paper.label}</h3>
                     </div>
-                    <p className="projectPaperFeedbackText">{project.feedbackText || paper.text}</p>
-                    {feedbackGallery.length ? (
-                      <div className={`projectPaperFeedbackGallery projectPaperFeedbackGallery--count${feedbackGallery.length}`}>
-                        {feedbackGallery.map((image, galleryIndex) => (
-                          <figure className={galleryIndex === 0 ? "isLarge" : ""} key={image}>
-                            <SakugaButton
-                              variant="secondary"
-                              className="projectPaperGalleryButton"
-                              ariaLabel={`查看${project.title}现场反馈 ${galleryIndex + 1} 大图`}
-                              onClick={(event) => previewImage(event.currentTarget, image, `${project.title} 现场反馈 ${galleryIndex + 1}`)}
-                            >
-                              <img src={image} alt={`${project.title} 现场反馈 ${galleryIndex + 1}`} loading="lazy" />
-                              <span>
-                                <Maximize2 size={14} aria-hidden="true" />
-                                查看大图
-                              </span>
-                            </SakugaButton>
-                          </figure>
-                        ))}
+                    {imagePaperText && <p className="projectPaperFeedbackText">{imagePaperText}</p>}
+                    {gallery.length ? (
+                      <div className={`projectPaperFeedbackGallery projectPaperFeedbackGallery--count${gallery.length}`}>
+                        {gallery.map((image, galleryIndex) => {
+                          const label = `${project.title} ${isGameplayPaper ? "实机截图" : "现场反馈"} ${galleryIndex + 1}`;
+                          return (
+                            <figure className={galleryIndex === 0 ? "isLarge" : ""} key={image}>
+                              <SakugaButton
+                                variant="secondary"
+                                className="projectPaperGalleryButton"
+                                ariaLabel={`查看${label}大图`}
+                                onClick={(event) => previewImage(event.currentTarget, image, label)}
+                              >
+                                <img src={image} alt={label} loading="lazy" />
+                                <span>
+                                  <Maximize2 size={14} aria-hidden="true" />
+                                  查看大图
+                                </span>
+                              </SakugaButton>
+                            </figure>
+                          );
+                        })}
                       </div>
                     ) : (
                       <div className="projectPaperFeedbackFrame">

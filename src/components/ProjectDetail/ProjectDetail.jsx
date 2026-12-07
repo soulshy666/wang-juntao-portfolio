@@ -6,7 +6,7 @@ import ProjectPaperStack from "../ProjectPaperStack/ProjectPaperStack";
 import { SakugaButton } from "../SakugaUI/SakugaUI";
 import "./ProjectDetail.css";
 
-export default function ProjectDetail({ project, onBack, animateText = true, visualSettings }) {
+export default function ProjectDetail({ project, onBack, animateText = true, inert, visualSettings }) {
   const [entryReady, setEntryReady] = useState(false);
   const hasExternalLink = project.link?.startsWith("http") || project.link?.startsWith("/games/");
   const isBalatro = project.slug === "balatro-shader";
@@ -41,7 +41,7 @@ export default function ProjectDetail({ project, onBack, animateText = true, vis
   }, [project.slug, animateText]);
 
   return (
-    <main className={`projectDetailPage${isBalatro ? " isBalatroDetail" : ""}${animateText ? " isTextReady" : ""}${animateText && !entryReady ? " isEntryPreparing" : ""}${entryReady ? " isEntryActive" : ""}`}>
+    <main className={`projectDetailPage${isBalatro ? " isBalatroDetail" : ""}${animateText ? " isTextReady" : ""}${animateText && !entryReady ? " isEntryPreparing" : ""}${entryReady ? " isEntryActive" : ""}`} inert={inert}>
       <div className="projectDetailScene" aria-hidden="true">
         {isBalatro ? (
           <Balatro {...balatroProps} />
@@ -77,10 +77,18 @@ export default function ProjectDetail({ project, onBack, animateText = true, vis
           </section>
 
           <dl className="projectDetailFacts projectDetailRevealBlock">
-            <div>
-              <dt>项目时间</dt>
-              <dd>{project.period}</dd>
-            </div>
+            {project.taptapReleaseDate && (
+              <div>
+                <dt>TapTap 上线</dt>
+                <dd><time dateTime={project.taptapReleaseDate}>{project.taptapReleaseDate.replaceAll("-", ".")}</time></dd>
+              </div>
+            )}
+            {project.period && (
+              <div>
+                <dt>项目时间</dt>
+                <dd>{project.period}</dd>
+              </div>
+            )}
             <div>
               <dt>项目类型</dt>
               <dd>{project.tag}</dd>

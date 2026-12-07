@@ -49,7 +49,7 @@ const awardEntries = [
   },
 ];
 
-export default function AwardsShowcase({ projects, onOpenProject, active, onRevealChange }) {
+export default function AwardsShowcase({ projects, onOpenProject, active }) {
   const containerRef = useRef(null);
   const cardRef = useRef(null);
   const imgRef = useRef(null);
@@ -88,7 +88,6 @@ export default function AwardsShowcase({ projects, onOpenProject, active, onReve
       for (const row of rows) {
         if (!waiting.delete(row)) continue;
         row.dataset.entered = "true";
-        onRevealChange(true);
         if (!reducedMotion.matches) {
           timer = window.setTimeout(revealNext, 320);
           break;
@@ -100,7 +99,6 @@ export default function AwardsShowcase({ projects, onOpenProject, active, onReve
       timer = 0;
       waiting.clear();
       rows.forEach(row => { delete row.dataset.entered; });
-      onRevealChange(false);
     };
     const observer = new IntersectionObserver(entries => {
       if (entries.some(entry => entry.target === list && !entry.isIntersecting)) {
@@ -121,7 +119,7 @@ export default function AwardsShowcase({ projects, onOpenProject, active, onReve
       resetRows();
       hideCard();
     };
-  }, [active, resolvedEntries, hideCard, onRevealChange]);
+  }, [active, resolvedEntries, hideCard]);
 
   useEffect(() => {
     const container = containerRef.current;
@@ -236,6 +234,7 @@ export default function AwardsShowcase({ projects, onOpenProject, active, onReve
 
   return (
     <div className="jiejoeAwardsRoot">
+      <h2 id="awards-title" className="awardsHeading">获奖经历</h2>
       <div
         ref={containerRef}
         className="home_videos"

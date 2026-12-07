@@ -23,10 +23,20 @@
 .jiejoeAwardsRoot {
   --award-rule: color-mix(in srgb, var(--surface-heading) 36%, transparent);
   width: 100%;
-  padding-top: calc(5.2 * var(--jj-unit));
+  padding-top: clamp(44px, 7svh, 80px);
   padding-bottom: calc(4 * var(--jj-unit));
   user-select: none;
   -webkit-tap-highlight-color: transparent;
+}
+
+.awardsHeading {
+  width: var(--portfolio-content-width);
+  margin: 0 auto clamp(18px, 2.25vw, 34px);
+  color: var(--surface-heading);
+  font-size: clamp(32px, 4.2vw, 64px);
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: -.035em;
 }
 
 .jiejoeAwardsRoot .home_videos {

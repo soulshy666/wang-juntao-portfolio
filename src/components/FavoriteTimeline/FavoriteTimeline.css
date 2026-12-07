@@ -22,6 +22,7 @@
 .favoriteVideoStage {
   position: absolute;
   inset: 0;
+  z-index: 1;
   opacity: var(--game-opacity, 0);
   overflow: hidden;
   pointer-events: none;
@@ -60,17 +61,17 @@
 }
 
 .favoriteTimelineSection .favoriteTimelineHeading p {
-  color: var(--surface-caption);
+  color: var(--portfolio-stage-muted);
   letter-spacing: 0.1em;
 }
 
 .favoriteTimelineSection .favoriteTimelineHeading h2 {
-  color: var(--surface-heading);
+  color: var(--portfolio-stage-text);
 }
 
 .projectFanHeading.favoriteTimelineHeading > span {
   padding: 0 0 5px;
-  color: var(--surface-heading);
+  color: var(--portfolio-stage-text);
   border-bottom: 1px solid currentColor;
   font: 600 14px/1.3 var(--portfolio-meta-font);
 }
