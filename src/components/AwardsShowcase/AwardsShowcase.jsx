@@ -79,15 +79,28 @@ export default function AwardsShowcase({ projects, onOpenProject, active }) {
     if (!active) return;
     const list = containerRef.current;
     const rows = [...list.querySelectorAll("[data-award-index]")];
+    const rowsFromBottom = [...rows].reverse();
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
     const waiting = new Set();
     let timer = 0;
+    let scrollY = window.scrollY;
+    let scrollingUp = false;
 
-    // Share one beat across scroll events; a fast swipe can skip rows that have left the screen.
+    const trackScrollDirection = () => {
+      const nextY = window.scrollY;
+      if (nextY === scrollY) return;
+      scrollingUp = nextY < scrollY;
+      scrollY = nextY;
+    };
+
+    // Reveal the rows in the order the visitor reaches them.
     const revealNext = () => {
       timer = 0;
-      for (const row of rows) {
+      trackScrollDirection();
+      for (const row of scrollingUp ? rowsFromBottom : rows) {
         if (!waiting.delete(row)) continue;
+        const { top, bottom } = row.getBoundingClientRect();
+        if (bottom <= 0 || top >= window.innerHeight) continue;
         row.dataset.entered = "true";
         if (!reducedMotion.matches) {
           timer = window.setTimeout(revealNext, 320);
@@ -115,7 +128,9 @@ export default function AwardsShowcase({ projects, onOpenProject, active }) {
     });
     observer.observe(list);
     rows.forEach(row => observer.observe(row));
+    window.addEventListener("scroll", trackScrollDirection, { passive: true });
     return () => {
+      window.removeEventListener("scroll", trackScrollDirection);
       observer.disconnect();
       resetRows();
       hideCard();
