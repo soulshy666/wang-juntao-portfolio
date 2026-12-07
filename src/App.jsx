@@ -22,6 +22,7 @@ import {
 } from "lucide-react";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { animate } from "framer-motion";
+import { projects } from "./portfolioProjects";
 import ASCIIText from "./components/ASCIIText";
 import FaultyTerminal from "./components/FaultyTerminal";
 import GooeyNav from "./components/GooeyNav/GooeyNav";
@@ -365,7 +366,7 @@ function ViewportVideo({ className, src, type = "video/mp4" }) {
 
 function HeroVisual({
   terminalSettings, terminalGrid, asciiSettings, onExplore, exploreLabel = "了解更多",
-  exploreClickMarks = true, entryProgress = null, variant = "full",
+  exploreClickMarks = true, variant = "full",
 }) {
   const asciiWrapStyle = {
     "--ascii-bleed-x": `${asciiSettings.bleedX}px`,
@@ -413,17 +414,7 @@ function HeroVisual({
             <span className="heroWelcome">欢迎来到我的主页。</span>
             {onExplore && (
               <div className="heroExploreButtonWrap">
-                {entryProgress === null ? (
-                  <SakugaButton size="lg" onClick={onExplore} clickMarks={exploreClickMarks}>{exploreLabel}</SakugaButton>
-                ) : (
-                  <div className="heroEntryProgress">
-                    <div className="heroEntryProgressLabel">
-                      <span role="status">正在加载项目封面</span>
-                      <span aria-hidden="true">{Math.round(entryProgress / projectCoverUrls.length * 100)}%</span>
-                    </div>
-                    <progress aria-label="项目封面加载进度" value={entryProgress} max={projectCoverUrls.length} />
-                  </div>
-                )}
+                <SakugaButton size="lg" onClick={onExplore} clickMarks={exploreClickMarks}>{exploreLabel}</SakugaButton>
               </div>
             )}
           </div>
@@ -445,336 +436,6 @@ const stats = [
   { value: "Top 3", label: "高校创作大赛三等奖" },
 ];
 
-const projects = [
-  {
-    slug: "beast-incarnation",
-    documentLink: "https://pcnczf67l88l.feishu.cn/wiki/QGNdw9Apli4rjzk8iURc4yU8nMd",
-    title: "万兽化身",
-    meta: "Unity / 关卡策划 / 程序",
-    period: "2026.03 - 2026.06",
-    image: "/assets/project-beast.png",
-    demoVideo: "/assets/projects/beast-incarnation-demo.mp4",
-    feedbackGallery: [
-      "/assets/projects/beast-feedback/beast-feedback-01.jpg",
-      "/assets/projects/beast-feedback/beast-feedback-02.jpg",
-      "/assets/projects/beast-feedback/beast-feedback-03.jpg",
-      "/assets/projects/beast-feedback/beast-feedback-04.jpg",
-      "/assets/projects/beast-feedback/beast-feedback-05.jpg",
-      "/assets/projects/beast-feedback/beast-feedback-06.jpg",
-      "/assets/projects/beast-feedback/beast-feedback-07.jpg",
-      "/assets/projects/beast-feedback/beast-feedback-08.jpg",
-      "/assets/projects/beast-feedback/beast-feedback-09.jpg",
-    ],
-    feedbackMetric: "现场试玩反馈",
-    feedbackText: "莉莉丝高校游戏创作大赛现场试玩与获奖记录，包含展位体验、玩家试玩、展示交流和奖项留影。",
-    tag: "GAME JAM",
-    featuredBadge: "莉莉丝全国游戏创作大赛三等奖",
-    featuredAwards: ["莉莉丝全国游戏创作大赛三等奖", "网易 MiniGame 入围决赛"],
-    desc: "2D 像素风硬核精准平台跳跃游戏。围绕多形态无缝切换与底层物理法则重构，验证狼、蛙、猫、羊等动物动能规律带来的操作心流。",
-    contributions: ["设计多动物形态切换与差异化动能规则", "完成关卡白盒、路线节奏与难度迭代", "参与 Unity 核心机制实现和物理参数调优"],
-    link: "https://pan.baidu.com/s/1ic6hwxzXqq-s9fBcGGkuGQ?pwd=wmmf",
-  },
-  {
-    slug: "job-hop-life",
-    title: "跳槽人生",
-    meta: "TapTap 制造新星 Game Jam / 48H / Roguelike 策略卡牌",
-    period: "48 小时（制造新星 Game Jam）",
-    taptapReleaseDate: "2026-07-13",
-    image: "/assets/project-job-hop-life.webp",
-    demoVideo: "/assets/projects/job-hop-life-demo.mp4",
-    feedbackGallery: [
-      "/assets/projects/job-hop-life-feedback/job-hop-life-feedback-01.png",
-      "/assets/projects/job-hop-life-feedback/job-hop-life-feedback-02.png",
-      "/assets/projects/job-hop-life-feedback/job-hop-life-feedback-03.png",
-      "/assets/projects/job-hop-life-feedback/job-hop-life-feedback-04.png",
-      "/assets/projects/job-hop-life-feedback/job-hop-life-feedback-05.png",
-      "/assets/projects/job-hop-life-feedback/job-hop-life-feedback-06.png",
-    ],
-    feedbackMetric: "4天 5000+ 下载",
-    feedbackText: "TapTap 制造编辑推荐作品，48h 内完成游戏并上线，4 天内下载量突破 5000，新品榜单进入前 40。",
-    tag: "GAME JAM",
-    featuredBadge: "四天下载量5000+ / 新品榜前40 / TapTap编辑推荐",
-    hideAwardPaper: true,
-    desc: "一款 2D Roguelike 策略卡牌游戏。核心玩法是通过一次换位调整 7 张履历牌顺序，并根据岗位与颜色自动判定最佳牌型进行计分；游戏融合牌型倍率、效果牌构筑、商店成长与关卡推进，形成完整策略卡牌循环。",
-    contributions: [
-      "设计履历牌换位与牌型计分机制，提升单次操作的策略深度",
-      "搭建牌型识别、效果牌、商店、关卡推进与分数结算系统",
-      "设计基础分、倍率、关卡目标和经济节奏，优化成长体验",
-      "新增多张效果牌，丰富不同构筑路线和重复游玩价值",
-      "针对手机端调整交互布局与操作反馈，提升移动端可玩性",
-    ],
-    link: "https://www.taptap.cn/app/875196",
-  },
-  {
-    slug: "wood-cat",
-    title: "木头喵",
-    meta: "TapTap 制造 / 主策划",
-    period: "2026.05（聚光灯 48 小时挑战）",
-    taptapReleaseDate: "2026-05-31",
-    image: "/assets/project-woodcat-web.webp",
-    demoVideo: "/assets/projects/wood-cat-demo.mp4",
-    feedbackGallery: [
-      "/assets/projects/wood-cat-feedback/wood-cat-feedback-01.jpg",
-      "/assets/projects/wood-cat-feedback/wood-cat-feedback-02.jpg",
-      "/assets/projects/wood-cat-feedback/wood-cat-feedback-03.jpg",
-      "/assets/projects/wood-cat-feedback/wood-cat-feedback-04.jpg",
-      "/assets/projects/wood-cat-feedback/wood-cat-feedback-05.jpg",
-      "/assets/projects/wood-cat-feedback/wood-cat-feedback-06.jpg",
-      "/assets/projects/wood-cat-feedback/wood-cat-feedback-07.jpg",
-      "/assets/projects/wood-cat-feedback/wood-cat-feedback-08.jpg",
-    ],
-    feedbackMetric: "现场试玩反馈",
-    feedbackText: "聚光灯 TapTap 48H 游戏创作挑战广州场现场试玩记录，包含展位展示、玩家体验、贴纸反馈和现场交流过程。",
-    tag: "GAME JAM",
-    desc: "双人欢乐乱斗派对游戏。以物理碰撞、载具机制、地形博弈为核心，在短周期内完成创意提出、核心乐趣验证和可玩版本交付。",
-    contributions: ["担任主策划并确定双人乱斗的核心玩法", "设计载具、碰撞与地形博弈机制", "组织试玩反馈并推进短周期版本迭代"],
-    link: "https://www.taptap.cn/app/864971",
-  },
-  {
-    slug: "endless-rush-hour",
-    title: "无尽早高峰",
-    meta: "像素 / 多角色 / 关卡节奏设计",
-    period: "2026",
-    image: "/assets/project-peakrush.png",
-    demoVideo: "/assets/projects/endless-rush-hour-demo.mp4",
-    tag: "COMPETITION",
-    desc: "一款高密度关卡推进的像素动作项目。通过持续障碍、路线分流与节奏压迫，测试玩家在短时间内做决策的爽感曲线。",
-    contributions: ["设计多角色能力与切换时机", "规划障碍密度、路线分流和关卡节奏", "根据试玩结果调整操作反馈与难度曲线"],
-    link: "#contact",
-  },
-  {
-    slug: "headhunter-company",
-    title: "神人猎头公司",
-    meta: "Solo Developer / AI Agent / 经营模拟",
-    period: "2026.06 - 至今",
-    taptapReleaseDate: "2026-06-10",
-    image: "/assets/project-agent-web.webp",
-    demoVideo: "/assets/projects/headhunter-company-demo.mp4",
-    feedbackImage: "/assets/projects/headhunter-feedback.png",
-    feedbackMetric: "4000+ 下载",
-    feedbackText: "上线后获得 4000+ 下载，说明作品已经有真实玩家触达与试玩反馈。",
-    tag: "COMPETITION",
-    desc: "基于 AI Agent 工作流构建的黑色幽默模拟经营游戏。接入 Qwen 模型完成语义评分，驱动求职者探查、包装售卖与经营扩张循环。",
-    contributions: ["独立完成玩法、程序与整体产品闭环", "接入 Qwen 模型并设计语义评分规则", "搭建求职者探查、包装售卖和经营扩张循环"],
-    link: "https://www.taptap.cn/app/868966",
-  },
-  {
-    slug: "balatro-shader",
-    title: "小丑牌 Shader 复刻",
-    meta: "Shader / VFX / 画面复刻",
-    period: "2026",
-    image: "/assets/project-beast.png",
-    demoVideo: "/assets/projects/balatro-shader-demo.mp4",
-    breakdownLink: "https://tcnundy0sz1l.feishu.cn/wiki/OzalwxHXLicIkwkYnRLcxr8anCf",
-    tag: "RECREATION",
-    desc: "用于展示对小丑牌视觉风格的 Shader 复刻、卡面发光与整体特效还原。后续可替换为真实过程截图或动图。",
-    contributions: ["拆解小丑牌卡面形变和色彩流动效果", "实现卡面发光、噪声扰动与像素化 Shader", "完成 Unity WebGL 展示版本和交互调试"],
-    link: "#contact",
-  },
-  {
-    slug: "ue5-jett-3c",
-    title: "UE5 复刻捷丰 3C",
-    meta: "UE5 / 角色控制 / 技能系统",
-    period: "2026",
-    image: "/assets/project-ue5-valorant-web.webp",
-    demoVideo: "/assets/projects/ue5-jett-demo.mp4",
-    breakdownLink: "https://tcnundy0sz1l.feishu.cn/wiki/DCc2wyfKUiWhWekqZ0GcXuIQnie",
-    tag: "RECREATION",
-    desc: "在 UE5 中复刻捷丰的移动、跳跃、冲刺与技能框架，重点展示 3C 手感、输入响应和技能连招结构。",
-    contributions: ["复刻移动、跳跃、冲刺与空中控制", "调试镜头、输入响应和角色 3C 手感", "搭建技能状态、冷却与连招框架"],
-    link: "#contact",
-  },
-  {
-    slug: "anchor-cat",
-    title: "锚了个猫",
-    meta: "2026 CIGA / 主题创作 / 第一名",
-    cardMeta: "2026 CIGA / 主题创作",
-    taptapReleaseDate: "2026-07-05",
-    image: "/assets/project-anchor-cat.webp",
-    demoVideo: "/assets/projects/anchor-cat-demo.mp4",
-    feedbackGallery: [
-      "/assets/projects/anchor-cat-feedback/anchor-cat-feedback-01.jpg",
-      "/assets/projects/anchor-cat-feedback/anchor-cat-feedback-02.jpg",
-      "/assets/projects/anchor-cat-feedback/anchor-cat-feedback-03.jpg",
-      "/assets/projects/anchor-cat-feedback/anchor-cat-feedback-04.jpg",
-      "/assets/projects/anchor-cat-feedback/anchor-cat-feedback-05.jpg",
-      "/assets/projects/anchor-cat-feedback/anchor-cat-feedback-06.jpg",
-      "/assets/projects/anchor-cat-feedback/anchor-cat-feedback-07.jpg",
-      "/assets/projects/anchor-cat-feedback/anchor-cat-feedback-08.jpg",
-      "/assets/projects/anchor-cat-feedback/anchor-cat-feedback-09.jpg",
-      "/assets/projects/anchor-cat-feedback/anchor-cat-feedback-10.jpg",
-      "/assets/projects/anchor-cat-feedback/anchor-cat-feedback-11.jpg",
-      "/assets/projects/anchor-cat-feedback/anchor-cat-feedback-12.jpg",
-    ],
-    feedbackMetric: "现场试玩反馈",
-    feedbackText: "2026 CIGA 广州万物破元站现场试玩记录，包含玩家排队体验、实机试玩、展位交流和反馈收集过程。",
-    tag: "COMPETITION",
-    featuredBadge: "2026 CIGA 广州万物破元站第一名",
-    desc: "2026 CIGA 广州万物破元站第一名作品。围绕主题限制完成创意发散、核心玩法验证与短周期 Demo 交付，突出轻量机制与清晰互动反馈。",
-    cardDesc: "围绕主题限制完成创意发散、核心玩法验证与短周期 Demo 交付，突出轻量机制与清晰互动反馈。",
-    contributions: ["参与主题拆解与核心玩法方向确定", "推进短周期 Demo 的规则验证和交互节奏打磨", "整理现场试玩反馈并优化展示版本表达"],
-    link: "https://www.taptap.cn/app/881272",
-  },
-  {
-    slug: "apple-falls-up",
-    link: "https://www.taptap.cn/app/902957",
-    title: "苹果怎么往上掉？",
-    meta: "策划 / 程序 / 竖屏休闲成长",
-    taptapReleaseDate: "2026-08-09",
-    image: "/assets/project-apple-falls-up.webp",
-    demoVideo: "/assets/projects/apple-falls-up-demo.mp4",
-    tag: "休闲成长",
-    featuredBadge: "制造新星 Game Jam 第 2 期高校专场入围",
-    desc: "驾驶外星飞船闯入牛顿的苹果园，长按释放反重力脉冲，在燃料耗尽前尽可能多地吸走苹果。收集惊叹值解锁技能，强化飞船并触发崩解连锁与星芒炮阵，逐步挑战更坚固的苹果。",
-    overviewText: "长按即可采集，落点选择、技能路线与升级顺序带来不同的成长体验。以简单操作、清晰成长和持续爽感为目标，目前仍在持续优化，欢迎反馈数值平衡、操作手感与技能效果。",
-    contributions: [
-      "策划与程序：负责核心玩法、成长系统与程序实现，将长按采集、燃料限制、技能解锁和连锁效果整合为可玩的成长循环",
-      "资源循环构思：以燃料作为单轮采集预算，以惊叹值推动技能解锁；让玩家在有限时间内选择落点与目标，再通过强化飞船提升下一轮采集能力",
-      "数值维度构思：伤害影响坚固苹果的突破效率，攻击频率影响脉冲输出节奏，引力范围影响覆盖面，燃料储备影响持续作业时间；升级选择围绕这些不同收益展开",
-      "成长节奏构思：围绕苹果坚固程度与飞船采集能力的关系，安排从基础采集到技能扩展的成长过程，让玩家感受到升级带来的效率变化，也保留挑战更坚固苹果的目标",
-      "技能联动构思：将采集飞船、崩解连锁与星芒炮阵作为不同的成长方向，结合落点、覆盖范围和触发时机，让升级顺序与技能路线带来不同的推进体验",
-    ],
-  },
-  {
-    slug: "chibi-valorant",
-    link: "https://craft.qq.com/game?id=2m7yqvejn2",
-    linkLabel: "在线试玩",
-    videoLink: "https://www.bilibili.com/video/BV1Pheb65Esh/",
-    title: "Q版无畏契约",
-    meta: "JS 3D / 纯代码构建 / 独立开发",
-    period: "2026",
-    image: "/assets/project-chibi-valorant.webp",
-    demoVideo: "/assets/projects/chibi-valorant-demo.mp4",
-    tag: "3D 射击复刻",
-    featuredBadge: "B站 34.1万播放 / 1万点赞",
-    hideAwardPaper: true,
-    feedbackLabel: "B站视频数据",
-    feedbackImage: "/assets/projects/chibi-valorant-bilibili.png",
-    feedbackMetric: "34.1万播放 / 1万点赞",
-    feedbackText: "截至 2026 年 10 月 14 日，B站展示视频累计获得 34.1 万播放、1 万点赞，游客播放占比为 99.97%。数据来源为个人创作后台截图。",
-    desc: "使用 JS 3D 独立制作的 Q 版《无畏契约》射击复刻项目。场景、人物与特效均由代码构建，展示纯代码实现的三维游戏画面与射击体验；项目由我一人完成，无其他人员协作。",
-    contributions: [
-      "独立完成项目开发与整合，无其他人员协作",
-      "使用 JS 3D 以代码构建全部场景与人物",
-      "以代码实现视觉特效，整合三维画面与射击体验",
-      "制作并发布B站演示视频，累计获得 34.1 万播放与 1 万点赞",
-    ],
-  },
-  {
-    slug: "cat-shadow-stealth",
-    editorGallery: [
-      { key: "1", title: "程序化动画编辑器", image: "/assets/projects/cat-editor-animation.webp", text: "实时调整动画、移动与攻击频率、角色尺寸和阴影，支持导出 JSON。" },
-      { key: "0", title: "房间模板预览器", image: "/assets/projects/cat-editor-room.webp", text: "切换模板与随机种子，检查潜行路线、遮挡、出口和搜查点。" },
-      { key: "2", title: "敌人单挑测试", image: "/assets/projects/cat-editor-enemy.webp", text: "独立测试敌人的视野、追击、攻击、受击与特殊能力。" },
-      { key: "4", title: "物品格数预览器", image: "/assets/projects/cat-editor-inventory.webp", text: "按真实背包网格核对物品形状、尺寸与配置。" },
-    ],
-    title: "三脚猫行动",
-    meta: "网易高校 MINI-GAME / 策划与程序 / 编辑器工具开发",
-    period: "2026.08",
-    taptapReleaseDate: "2026-07-27",
-    image: "/assets/project-cat-shadow-stealth.webp",
-    demoVideo: "/assets/projects/cat-shadow-stealth-demo.mp4",
-    tag: "2D 潜行搜打撤",
-    link: "https://www.taptap.cn/app/894113?os=pc",
-    featuredBadge: "网易游戏高校 MINI-GAME 决赛一等奖",
-    awardImage: "/assets/projects/cat-shadow-stealth-award-certificate.jpg",
-    desc: "以“藏”为核心的 2D 潜行搜打撤肉鸽游戏。扮演一只猫，在黑暗房间搜查物资，躲避敌人视野与声音侦查，通过暗杀、藏匿尸体与道具运用，在多层关卡中积累成长并寻找撤离路线。",
-    overviewText: "目前仅支持 PC 游玩，移动端适配正在优化。跑得太快会暴露脚步，正面硬拼风险很高；利用环境、路线与道具组合是潜行的关键。现已包含教程、巡逻、暗杀、搜查与多关卡撤离，后续将继续优化敌人行为和关卡变化。",
-    contributions: [
-      "玩法设计：围绕“藏”构建潜行、躲藏、暗杀、搜查与撤离循环，强化非正面对抗的策略体验",
-      "系统设计：搭建敌人视野、声音警戒、尸体发现，以及藏尸、道具、背包、商店、三选一词条与多层关卡流程",
-      "关卡设计：设计教学关与 5 层正式关卡，规划敌人分布、房间刷新、搜查点、藏身点与撤离路线",
-      "编辑器工具开发：围绕动画、程序化房间、敌人行为与背包配置的高频调试需求，借助 AI 实现四套游戏内可视化工具，将运行预览与验证接入日常迭代流程",
-      "程序化动画编辑器（小键盘 1）：实时预览主角与动物敌人的待机、行走动效，调节动画频率、移动速度、攻击频率、角色尺寸与阴影偏移；使用草稿副本调参，支持保存 JSON 与复制数据，减少反复修改代码的成本",
-      "房间模板预览器（小键盘 0）：切换房间模板与随机种子，查看墙体、门、家具、藏身点和搜查点，检查潜行路线、遮挡关系、出口堵塞、搜查点可达性与空间疏密，支持程序化关卡的重复验证",
-      "敌人单挑测试（小键盘 2）：选择敌人进入独立一对一测试场景，集中验证视野、追击、攻击、受击、击退、特殊能力与死亡行为，避免每次进入完整关卡寻找测试目标",
-      "物品格数预览器（小键盘 4）：按真实背包网格展示物品与武器的占格形状，支持翻页检查，比较不同尺寸与物品图片、品质、价值和强度的匹配关系，辅助背包配置与平衡检查",
-    ],
-  },
-  {
-  slug: "chrono-chick",
-  title: "时光鸡：返祖时代",
-  meta: "京造 6h Game Jam / 独立开发 / 策划与程序",
-  period: "2026",
-  image: "/assets/project-chrono-chick.webp",
-  demoVideo: "/assets/projects/chrono-chick-demo.mp4",
-  tag: "生存射击 / Roguelike",
-  featuredBadge: "京造 6h Game Jam 晋级决赛",
-  featuredAwards: ["京造 6h Game Jam 晋级决赛"],
-  link: "/games/chrono-chick.html",
-  linkLabel: "在线试玩（PC）",
-  overviewText: "WASD／方向键移动，鼠标瞄准并自动开火；空格／Shift 翻滚闪避，倒流槽满后按 E 变身霸王龙。霸王龙可扑咬，达到 Lv3 后可用鼠标左键释放陨石。Esc／P 暂停。",
-  desc: "扮演小鸡在围攻中走位射击，击杀敌人积攒倒流槽；时机成熟后倒流时空、变身霸王龙，让披甲敌人退化为原始人，吞噬敌人获得强化与奖励。拾取金蛋、三选一叠加武器与词条，挑战不断推进的波次与 Boss。",
-  contributions: [
-    "独立开发：独立完成玩法策划与程序实现，整合生存射击、时空倒流、形态切换和局内成长，交付可在浏览器运行的完整游戏",
-    "核心玩法：设计小鸡走位射击、击杀积攒倒流槽、变身霸王龙吞噬敌人的循环，通过敌人退化与攻守逆转形成阶段性爽感",
-    "成长系统：实现经验升级、金蛋孵化与三选一词条，将武器成长、小鸡进化和霸王龙吞噬升级串联为多条局内成长路线",
-    "战斗与关卡：实现自动射击、翻滚无敌帧、霸王龙扑咬与陨石技能，搭建敌人波次、区域推进与 Boss 战斗流程",
-    "画面与反馈：使用 JavaScript 与 Canvas 构建像素画面、角色精灵、粒子特效与界面，实现倒流转场、形态变化和音效反馈",
-  ],
-  },
-  {
-    slug: "dust-break",
-    title: "DustBreak",
-    meta: "TapTap 制造 / 体素街机竞速 / 制作人",
-    taptapReleaseDate: "2026-11-29",
-    image: "/assets/project-dust-break.webp",
-    demoVideo: "/assets/projects/dust-break-demo.mp4",
-    tag: "街机竞速",
-    desc: "在樱雪秘境、湖湾公路等体素赛道与对手竞速。用漂移过弯、氮气冲刺和分岔路线争取更快的圈速，再用比赛奖励升级或解锁车辆。",
-    overviewText: "选车后进入比赛，利用弯道漂移和直道加速缩短圈速，也可以尝试不同的分岔路线。",
-    contributions: ["担任项目制作人，从体素场景的碰撞破坏与街机赛车的漂移加速出发，构思核心竞速体验。"],
-    link: "https://www.taptap.cn/app/1052887",
-    linkLabel: "前往 TapTap 试玩",
-  },
-  {
-    slug: "spinning-vinyl",
-    title: "Spinning Vinyl",
-    meta: "TapTap 制造 / 音游与店铺经营 / 制作人",
-    taptapReleaseDate: "2026-11-08",
-    image: "/assets/project-spinning-vinyl.webp",
-    demoVideo: "/assets/projects/spinning-vinyl-demo.mp4",
-    tag: "音乐节奏 / 模拟经营",
-    desc: "白天跟随节拍刻录唱片，晚上回到音乐商店接待顾客、出售唱片、制作咖啡和甜点。白天的演奏成果会带进晚上的店铺经营。",
-    overviewText: "《回旋唱片》以昼夜分配玩法，白天挑战曲目积累唱片，夜晚打理店铺和顾客订单。",
-    contributions: ["担任项目制作人，参与制作结合节奏刻录与店铺经营的游戏。"],
-    link: "https://www.taptap.cn/app/1015398",
-    linkLabel: "前往 TapTap 试玩",
-  },
-  {
-    slug: "table-football-world-cup",
-    title: "弹弹世界杯：足球全明星",
-    meta: "TapTap 制造 / 回合制足球 / 制作人",
-    taptapReleaseDate: "2026-07-01",
-    image: "/assets/project-table-football-world-cup.webp",
-    demoVideo: "/assets/projects/table-football-world-cup-demo.mp4",
-    tag: "体育 / 回合制策略",
-    desc: "把弹珠碰撞和足球战术放进回合制对战。拖拽球员控制弹射角度与力度，用碰撞传球或射门，再通过阵容搭配和球员专属技能创造得分机会。",
-    overviewText: "拖拽球员可调整方向和力度，松手后让球员碰撞足球。通过射门得分，并在合适的回合使用球员技能。",
-    contributions: ["担任项目制作人，参与制作以弹射碰撞和球队策略为核心的足球对战游戏。"],
-    link: "https://www.taptap.cn/app/876354",
-    linkLabel: "前往 TapTap 试玩",
-  },
-  {
-    slug: "between-poles",
-    title: "两极之间",
-    meta: "TapTap / 太空解谜 / 磁力机制",
-    taptapReleaseDate: "2026-10-20",
-    image: "/assets/project-between-poles.webp",
-    gameplayGallery: [
-      "/assets/project-between-poles.webp",
-      "/assets/projects/between-poles-magnet-board.webp",
-      "/assets/projects/between-poles-platform.webp",
-    ],
-    tag: "太空解谜",
-    desc: "在星球之间探索，利用磁极的吸引和排斥移动磁铁、搭建通路。让圆环滚过悬浮轨道，再借反冲抵达下一颗星球。",
-    overviewText: "从移动一块磁铁开始，逐步尝试组合磁极、连接平台和借反冲穿越空隙。",
-    contributions: ["围绕磁力互动制作太空解谜玩法，将磁铁搭桥、圆环滚动和反冲移动串联进星球关卡。"],
-    link: "https://www.taptap.cn/app/985719?os=pc",
-    linkLabel: "前往 TapTap 试玩",
-  },
-];
-
 const firstProjectCards = ["beast-incarnation", "anchor-cat", "apple-falls-up"];
 const lastProjectCards = ["chrono-chick", "cat-shadow-stealth"];
 const featuredProjectSlugs = new Set([...firstProjectCards, ...lastProjectCards]);
@@ -786,10 +447,6 @@ const allProjectCards = [
   ...projects.filter(project => !featuredProjectSlugs.has(project.slug)),
   ...lastProjectCards.map(slug => projectsBySlug.get(slug)),
 ].filter(Boolean);
-const projectCoverUrls = [...new Set(allProjectCards.map(project => project.image).filter(Boolean))];
-const homeEntryTimeout = 8000;
-const homeEntryMinimum = 260;
-
 const PROJECT_FILTERS = [
   { value: "all", label: "全部作品", items: allProjectCards },
   {
@@ -1137,9 +794,6 @@ function PortfolioApp({
 }) {
   const [isTvSettled, setIsTvSettled] = useState(false);
   const [isTvInside, setIsTvInside] = useState(true);
-  const [homeEntryProgress, setHomeEntryProgress] = useState(null);
-  const homeEntry = useRef(null);
-  const loadedProjectCovers = useRef(new Map());
   const tvScrollAnimation = useRef(null);
   const [openedPack, setOpenedPack] = useState(null);
   const visibleProjects = (PROJECT_FILTERS.find(pack => pack.value === openedPack) ?? PROJECT_FILTERS[0]).items;
@@ -1185,15 +839,6 @@ function PortfolioApp({
     () => [terminalSettings.gridX, terminalSettings.gridY],
     [terminalSettings.gridX, terminalSettings.gridY],
   );
-
-  const cancelHomeEntry = useCallback(() => {
-    const entry = homeEntry.current;
-    if (!entry) return;
-    homeEntry.current = null;
-    window.clearTimeout(entry.deadline);
-    window.clearTimeout(entry.finishTimer);
-    setHomeEntryProgress(null);
-  }, []);
 
   useLayoutEffect(() => {
     if (!isActive) {
@@ -1287,7 +932,6 @@ function PortfolioApp({
 
     const syncScroll = () => {
       const y = window.scrollY;
-      if (homeEntry.current && Math.abs(y - homeEntry.current.scrollStart) > 4) cancelHomeEntry();
       const atEnd = y >= layout.scrollLimit - 1;
       const footerEntry = layout.footerTop - layout.viewportHeight;
       const footerSettled = Math.min(layout.footerTop, layout.scrollLimit);
@@ -1380,7 +1024,7 @@ function PortfolioApp({
       window.removeEventListener("scroll", syncScroll);
       reducedMotion.removeEventListener("change", syncScroll);
     };
-  }, [cancelHomeEntry, editorOpen, hasOpenedPack, isActive, projectStops]);
+  }, [editorOpen, hasOpenedPack, isActive, projectStops]);
 
   useEffect(() => {
     if (!isActive) return;
@@ -1388,11 +1032,10 @@ function PortfolioApp({
     const inputs = ["wheel", "touchstart", "keydown"];
     for (const input of inputs) window.addEventListener(input, stopTravel, { passive: true });
     return () => {
-      cancelHomeEntry();
       stopTravel();
       for (const input of inputs) window.removeEventListener(input, stopTravel);
     };
-  }, [cancelHomeEntry, editorOpen, isActive]);
+  }, [editorOpen, isActive]);
 
   const travelToTv = (progress) => {
     const hero = heroRef.current;
@@ -1409,43 +1052,7 @@ function PortfolioApp({
     });
   };
 
-  function enterHome() {
-    if (homeEntry.current) return;
-    const covers = loadedProjectCovers.current;
-    const pending = projectCoverUrls.filter(url => !covers.has(url));
-    if (!pending.length) {
-      travelToTv(1);
-      return;
-    }
-
-    const entry = { startedAt: performance.now(), scrollStart: window.scrollY, deadline: null, finishTimer: null };
-    homeEntry.current = entry;
-    setHomeEntryProgress(covers.size);
-
-    function finish() {
-      if (homeEntry.current !== entry || entry.finishTimer !== null) return;
-      window.clearTimeout(entry.deadline);
-      const remaining = Math.max(0, homeEntryMinimum - (performance.now() - entry.startedAt));
-      entry.finishTimer = window.setTimeout(() => {
-        if (homeEntry.current !== entry) return;
-        homeEntry.current = null;
-        setHomeEntryProgress(null);
-        travelToTv(1);
-      }, remaining);
-    }
-
-    entry.deadline = window.setTimeout(finish, homeEntryTimeout);
-    Promise.allSettled(pending.map(async url => {
-      const image = new Image();
-      image.src = url;
-      await image.decode();
-      covers.set(url, image);
-      if (homeEntry.current === entry) setHomeEntryProgress(covers.size);
-    })).then(finish);
-  }
-
   const navigateFromNav = (hash) => {
-    cancelHomeEntry();
     tvScrollAnimation.current?.stop();
     const section = document.getElementById(hash.slice(1));
     if (!section) return;
@@ -1576,10 +1183,9 @@ function PortfolioApp({
                     terminalSettings={terminalSettings}
                     terminalGrid={terminalGrid}
                     asciiSettings={asciiSettings}
-                    onExplore={editorOpen ? () => travelToTv(1) : enterHome}
+                    onExplore={() => travelToTv(1)}
                     exploreLabel={editorOpen ? "了解更多" : "进入主页"}
                     exploreClickMarks={editorOpen}
-                    entryProgress={homeEntryProgress}
                   />
                 </div>
                 {editorOpen && <div className="tvCabinetReadout" aria-hidden={!isTvSettled}>
