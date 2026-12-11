@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useEffectEvent, useId, useLayoutEffect, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight, Volume2 } from "lucide-react";
 import CrtFilter from "./CrtFilter";
 import PackDisplay from "./PackDisplay";
@@ -7,7 +7,7 @@ import { createProjectEditionDeal } from "../ProjectFanStack/editions/projectEdi
 import { SakugaButton } from "../SakugaUI/SakugaUI";
 import { atlasUrl, packRows } from "./packScene";
 import { createPackAudio } from "./packAudio";
-import { hasEnteredPackTable, packEntranceMs } from "./transitionToPackTable";
+import { packEntranceMs } from "./transitionToPackTable";
 import "../ProjectHoverTip.css";
 import "./ProjectPackTable.css";
 
@@ -64,7 +64,7 @@ function Arrow({ direction, label, busy, onStep }) {
 
 export default function ProjectPackTable({
   packs, openedKey, cardIndex, onReveal, onChange, onOpen, active, backdropRef, balatroSettings,
-  detailTransitionSource, onDetailGathered,
+  introLocked, onIntroLockChange, canStartIntro, detailTransitionSource, onDetailGathered,
 }) {
   const [swap, setSwap] = useState(null);
   const [editionDeal, setEditionDeal] = useState(null);
@@ -88,7 +88,8 @@ export default function ProjectPackTable({
   const revealingCards = editionDeal?.key === pack.value && editionDeal.announce && completedEditionDeal !== editionDeal;
   const detailTransitionActive = Boolean(detailTransitionSource);
   const gatheringDetail = active && detailTransitionSource === "projects" && !matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const busy = Boolean(swap || revealingCards || detailTransitionActive);
+  const introComplete = openedKey !== null && !revealingCards;
+  const busy = Boolean(introLocked || swap || revealingCards || detailTransitionActive);
   const lockScroll = detailTransitionActive || (active && busy);
 
   useLayoutEffect(() => {
@@ -96,7 +97,7 @@ export default function ProjectPackTable({
     const viewport = stage.current.closest(".pp-console");
     function preventPageScroll(event) {
       if (event.ctrlKey || event.touches?.length > 1) return;
-      if (detailTransitionActive) {
+      if (introLocked || detailTransitionActive) {
         event.preventDefault();
         return;
       }
@@ -115,13 +116,13 @@ export default function ProjectPackTable({
     }
     window.addEventListener("wheel", preventPageScroll, options);
     window.addEventListener("touchmove", preventPageScroll, options);
-    if (detailTransitionActive) window.addEventListener("keydown", preventKeyScroll, true);
+    if (introLocked || detailTransitionActive) window.addEventListener("keydown", preventKeyScroll, true);
     return () => {
       window.removeEventListener("wheel", preventPageScroll, true);
       window.removeEventListener("touchmove", preventPageScroll, true);
       window.removeEventListener("keydown", preventKeyScroll, true);
     };
-  }, [detailTransitionActive, lockScroll]);
+  }, [detailTransitionActive, introLocked, lockScroll]);
 
   useEffect(() => {
     const player = createPackAudio();
@@ -194,7 +195,7 @@ export default function ProjectPackTable({
   }
 
   const open = useCallback((key, source = null, automatic = false) => {
-    if (pending.current || revealingCards) return;
+    if (pending.current || revealingCards || (introLocked && !automatic)) return;
     introStarted.current = true;
     introSoundPending.current = automatic;
     setOfferSoundReplay(false);
@@ -210,7 +211,7 @@ export default function ProjectPackTable({
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) { finish(key, automatic); return; }
     pending.current = true;
     setSwap({ key, source, automatic, cardIndex: index, phase: cards ? "gather" : "opening" });
-  }, [cards, finish, index, revealingCards]);
+  }, [cards, finish, index, introLocked, revealingCards]);
 
   function replayWithSound() {
     if (opening?.automatic) {
@@ -225,46 +226,69 @@ export default function ProjectPackTable({
     }
   }
 
+  const openIntro = useEffectEvent(() => open(packs[0].value, null, true));
+
   useEffect(() => {
-    if (!active || openedKey !== null || swap || introStarted.current) return;
+    if (!active || introComplete || introStarted.current) return;
+    const root = document.documentElement;
     const viewport = stage.current.closest(".pp-console");
+    const section = viewport.parentElement;
     const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+    let held = false;
+    let previousSide = 0;
     let timer = 0;
-    function ready() {
-      if (introStarted.current || pending.current || document.hidden) return false;
-      const bounds = viewport.getBoundingClientRect();
-      return hasEnteredPackTable(bounds)
-        && bounds.bottom >= Math.min(bounds.height, window.innerHeight) * 0.92;
+
+    function pin() {
+      const top = section.getBoundingClientRect().top;
+      if (Math.abs(top) > 1) window.scrollTo({ top: Math.ceil(window.scrollY + top), behavior: "instant" });
     }
+
     function begin() {
       timer = 0;
-      if (!ready()) return;
-      if (document.documentElement.classList.contains("pp-scene-crossfade")
-        || document.querySelector(".portfolioMenu[data-open=true]")) {
+      if (document.hidden) return;
+      if (root.classList.contains("pp-scene-crossfade")) {
         timer = window.setTimeout(begin, 110);
         return;
       }
-      open(packs[0].value, null, true);
+      openIntro();
     }
-    function queueIntro() {
-      if (!ready()) {
-        window.clearTimeout(timer);
-        timer = 0;
-      } else if (!timer) {
+
+    function checkArrival() {
+      if (!held) {
+        const bounds = section.getBoundingClientRect();
+        const panelHeight = Math.min(viewport.offsetHeight, window.innerHeight);
+        const side = bounds.top > 1 ? -1 : bounds.bottom < panelHeight * 0.92 ? 1 : 0;
+        // A single wheel step or touch fling can cross the entire unopened section.
+        const crossed = previousSide !== 0 && side === -previousSide;
+        previousSide = side;
+        if (!panelHeight || (!crossed && side !== 0) || introStarted.current
+          || document.hidden || !canStartIntro() || document.querySelector(".portfolioMenu[data-open=true]")) return;
+
+        held = true;
+        root.setAttribute("data-pp-intro-locked", root.clientWidth < window.innerWidth ? "gutter" : "");
+        onIntroLockChange(true);
+      }
+      pin();
+      if (!timer && !introStarted.current && !document.hidden) {
         timer = window.setTimeout(begin, reduced.matches ? 170 : packEntranceMs + 60);
       }
     }
-    window.addEventListener("scroll", queueIntro, { passive: true });
-    window.addEventListener("resize", queueIntro);
-    document.addEventListener("visibilitychange", queueIntro);
-    queueIntro();
+
+    window.addEventListener("scroll", checkArrival, { passive: true });
+    window.addEventListener("resize", checkArrival);
+    document.addEventListener("visibilitychange", checkArrival);
+    checkArrival();
     return () => {
       window.clearTimeout(timer);
-      window.removeEventListener("scroll", queueIntro);
-      window.removeEventListener("resize", queueIntro);
-      document.removeEventListener("visibilitychange", queueIntro);
+      window.removeEventListener("scroll", checkArrival);
+      window.removeEventListener("resize", checkArrival);
+      document.removeEventListener("visibilitychange", checkArrival);
+      if (held) {
+        root.removeAttribute("data-pp-intro-locked");
+        onIntroLockChange(false);
+      }
     };
-  }, [active, openedKey, swap, open, packs]);
+  }, [active, introComplete, canStartIntro, onIntroLockChange]);
 
   function selectCard(nextIndex) {
     if (!cards || busy || pending.current) return;
@@ -296,7 +320,7 @@ export default function ProjectPackTable({
         </SakugaButton>}
         <div className="pp-stage" ref={stage}>
           <div className="pp-anchor" ref={anchor}>
-            {!cards && !opening && <button type="button" className="pp-hero-pack" aria-label={`拆开${pack.label}卡包`}
+            {!cards && !opening && <button type="button" className="pp-hero-pack" aria-label={`拆开${pack.label}卡包`} disabled={busy}
               onClick={() => open(pack.value)}><Sleeve pack={pack}/></button>}
           </div>
         </div>

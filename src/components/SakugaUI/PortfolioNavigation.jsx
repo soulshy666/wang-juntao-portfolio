@@ -12,7 +12,7 @@ const sections = [
 ];
 
 // Adapted from React Bits StaggeredMenu (JS-CSS). See /licenses/react-bits-staggered-menu.txt.
-function StaggeredMenu({ selectedIndex = sections.length - 1, onNavigate }) {
+function StaggeredMenu({ selectedIndex = sections.length - 1, locked, onNavigate }) {
   const [expanded, setExpanded] = useState(false);
   const navRef = useRef(null);
   const toggleRef = useRef(null);
@@ -115,6 +115,7 @@ function StaggeredMenu({ selectedIndex = sections.length - 1, onNavigate }) {
       className="portfolioMenu"
       aria-label="主导航栏"
       data-open={expanded}
+      inert={locked}
     >
       <div className="portfolioMenu__backdrop" aria-hidden="true" onClick={closeMenu} />
       <button

@@ -795,7 +795,10 @@ function PortfolioApp({
   const [isTvSettled, setIsTvSettled] = useState(false);
   const [isTvInside, setIsTvInside] = useState(true);
   const tvScrollAnimation = useRef(null);
+  const skipPackIntroDuringNavigation = useRef(false);
   const [openedPack, setOpenedPack] = useState(null);
+  const [packIntroLocked, setPackIntroLocked] = useState(false);
+  const canStartPackIntro = useCallback(() => !skipPackIntroDuringNavigation.current, []);
   const visibleProjects = (PROJECT_FILTERS.find(pack => pack.value === openedPack) ?? PROJECT_FILTERS[0]).items;
   const hasOpenedPack = openedPack !== null;
   const projectStops = hasOpenedPack ? visibleProjects.length : 1;
@@ -1029,11 +1032,17 @@ function PortfolioApp({
   useEffect(() => {
     if (!isActive) return;
     const stopTravel = () => tvScrollAnimation.current?.stop();
-    const inputs = ["wheel", "touchstart", "keydown"];
-    for (const input of inputs) window.addEventListener(input, stopTravel, { passive: true });
-    return () => {
+    const resumeManualScroll = () => {
       stopTravel();
-      for (const input of inputs) window.removeEventListener(input, stopTravel);
+      skipPackIntroDuringNavigation.current = false;
+    };
+    const inputs = ["wheel", "touchstart", "keydown"];
+    for (const input of inputs) window.addEventListener(input, resumeManualScroll, { passive: true });
+    window.addEventListener("pointerdown", resumeManualScroll, { passive: true });
+    return () => {
+      resumeManualScroll();
+      for (const input of inputs) window.removeEventListener(input, resumeManualScroll);
+      window.removeEventListener("pointerdown", resumeManualScroll);
     };
   }, [editorOpen, isActive]);
 
@@ -1056,6 +1065,7 @@ function PortfolioApp({
     tvScrollAnimation.current?.stop();
     const section = document.getElementById(hash.slice(1));
     if (!section) return;
+    skipPackIntroDuringNavigation.current = hash !== "#projects";
     if (hash === "#projects" && Math.abs(section.getBoundingClientRect().top) > 2) {
       transitionToPackTable(() => {
         scrollToPosition(section.offsetTop, true);
@@ -1067,6 +1077,7 @@ function PortfolioApp({
   };
 
   const navigateToSection = (hash) => {
+    if (packIntroLocked) return;
     window.history.replaceState(null, "", `/${hash}`);
     navigateFromNav(hash);
   };
@@ -1146,7 +1157,7 @@ function PortfolioApp({
           isVisible={isActive && favoriteVideoVisible} />
       </div>
       <PortfolioNavigation selectedIndex={activeNavIndex} hidden={editorOpen || !isActive}
-        onNavigate={navigateToSection} />
+        locked={packIntroLocked} onNavigate={navigateToSection} />
 
       <section
         ref={heroRef}
@@ -1246,6 +1257,7 @@ function PortfolioApp({
         style={{ "--project-count": projectStops }} aria-label="游戏项目">
         <ProjectPackTable packs={PROJECT_FILTERS} openedKey={openedPack} cardIndex={activeProjectIndex}
           onReveal={revealPack} onChange={selectProject} onOpen={openProjectDetails} active={isActive}
+          introLocked={packIntroLocked} onIntroLockChange={setPackIntroLocked} canStartIntro={canStartPackIntro}
           detailTransitionSource={detailTransitionSource} onDetailGathered={onDetailGathered}
           backdropRef={backdropRef} balatroSettings={visualSettings.balatro}/>
       </section>

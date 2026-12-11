@@ -1,3 +1,6 @@
+html[data-pp-intro-locked] { overflow: hidden; }
+html[data-pp-intro-locked="gutter"] { scrollbar-gutter: stable; }
+
 .pp-section {
   --pp-height: 100svh;
   position: relative;
